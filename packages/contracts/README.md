@@ -42,11 +42,14 @@ or calling the Play API (use `@intraverse/se-client-play-client`).
   independent signer), the public vectors of the SuperEngine fairness kernel,
   kernelVersion 1, the recorded verify bodies (`verify/v1/<case>`, as
   `verifyBodies`), the key-delegation vectors (`key-delegation/v1`), and the
-  signed start's vectors (`player-start/v1`), and the player-seeded start's (the
-  Snapshot vectors of `se.snapshot/2`, `round-commitment/v1`, and
-  `player-start/v2`, as `snapshotV2Vectors`, `roundCommitmentVectors`, and
-  `playerStartVectors.v2`). It is not part of the public API, and the published
-  package will not contain it: vectors never ship in a bundle or a tarball.
+  signed start's vectors (`player-start/v1`), the batched record's
+  (`record-statement/v1`, `batch-head/v1`, and `anchoring/batch/v1`, as
+  `recordStatementVectors`, `batchHeadVectors`, and `batchVectors`), and the
+  player-seeded start's (the Snapshot vectors of `se.snapshot/2`,
+  `round-commitment/v1`, and `player-start/v2`, as `snapshotV2Vectors`,
+  `roundCommitmentVectors`, and `playerStartVectors.v2`). It is not part of the
+  public API, and the published package will not contain it: vectors never ship
+  in a bundle or a tarball.
 
 ## Guarantees and constraints
 

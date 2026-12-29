@@ -45,6 +45,30 @@ export const SEEDED_SOURCES: Readonly<Record<string, GroupSource>> = {
     ref: "main",
     path: "t/start-receipts-v2.json",
   },
+  "record-statement-vectors": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "t/record-statement.json",
+  },
+  "batch-head-vectors": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "t/batch-head.json",
+  },
+  "record-leaf-vectors": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "t/leaf.json",
+  },
+  "record-tree-vectors": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "t/batch.json",
+  },
 };
 
 export const SEEDED_FILES: readonly (readonly [string, string])[] = [
@@ -55,4 +79,8 @@ export const SEEDED_FILES: readonly (readonly [string, string])[] = [
   ["t/round-commitment.json", '{"t":34}\n'],
   ["t/vectors-v2.json", '{"t":35}\n'],
   ["t/start-receipts-v2.json", '{"t":36}\n'],
+  ["t/record-statement.json", '{"t":37}\n'],
+  ["t/batch-head.json", '{"t":38}\n'],
+  ["t/leaf.json", '{"t":39}\n'],
+  ["t/batch.json", '{"t":40}\n'],
 ];

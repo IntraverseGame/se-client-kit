@@ -58,8 +58,10 @@ const fromKey = (n: bigint): Signer =>
     random: () => bytesFromHash(`0x${keyOf(n)}`) as Uint8Array,
   });
 
-const ACTION_KEY = fromKey(1n);
-const RUNTIME_KEY = fromKey(2n);
+/** The round's action key: it signs the start and the actions. */
+export const ACTION_KEY = fromKey(1n);
+/** The engine's key: it signs commitments, receipts, statements, and heads. */
+export const RUNTIME_KEY = fromKey(2n);
 /** The demo key (private key 3), the demo signer's (ADR-021). */
 export const DEMO_KEY = fromKey(3n);
 /** The demo domain a demo round signs under: the demo chain, the demo key. */

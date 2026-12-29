@@ -30,6 +30,9 @@ import {
   shape,
   text,
 } from "./verify-readers.ts";
+import { recordIncident, records } from "./verify-records.ts";
+
+export { recordIncident };
 
 /** `PlayerStart`'s fields, each with its reader (held to the document). */
 export const PLAYER_START_FIELDS = {
@@ -173,6 +176,7 @@ export const PLAYER_SEED_EVIDENCE_FIELDS = {
   starts: (v: unknown) => optional(v, list(startWithReceipt, MAX_SEED_STARTS)),
   openingLandedAt: (v: unknown) => optional(v, x => text(x)),
   openingMessages: (v: unknown) => optional(v, openingMessages),
+  records: (v: unknown) => optional(v, records),
 };
 
 /** The `player-seed` evidence the page keeps of `PlayerSeedEvidence`. */
@@ -188,5 +192,6 @@ export const playerSeed = nested((s): Read<PlayerSeedEvidence> => {
     ...(read.openingMessages === undefined
       ? {}
       : { openedSeedHash: read.openingMessages.markReadyAuth.seedHash }),
+    ...(read.records === undefined ? {} : { records: read.records }),
   };
 });

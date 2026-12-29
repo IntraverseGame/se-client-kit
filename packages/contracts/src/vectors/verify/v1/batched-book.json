@@ -1,0 +1,291 @@
+{
+  "actions": [],
+  "bet": {
+    "amount": "100",
+    "currency": "USD",
+    "decimals": 2
+  },
+  "book": {
+    "cost": "1",
+    "drawn": {
+      "index": 0,
+      "multiplierMilli": "0"
+    },
+    "entryCount": 6,
+    "merkleRoot": "0x5188623e2276bf76ef472958048794881669b4613e6369df24906d49b29aa15f",
+    "mode": "base",
+    "table": [
+      {
+        "id": "1",
+        "multiplierMilli": "0",
+        "weight": "680"
+      },
+      {
+        "id": "2",
+        "multiplierMilli": "500",
+        "weight": "170"
+      },
+      {
+        "id": "3",
+        "multiplierMilli": "2000",
+        "weight": "100"
+      },
+      {
+        "id": "4",
+        "multiplierMilli": "5000",
+        "weight": "40"
+      },
+      {
+        "id": "5",
+        "multiplierMilli": "25000",
+        "weight": "9"
+      },
+      {
+        "id": "6",
+        "multiplierMilli": "250000",
+        "weight": "1"
+      }
+    ],
+    "totalWeight": "1000"
+  },
+  "checks": [
+    {
+      "name": "secret_commitment",
+      "result": "passed"
+    },
+    {
+      "detail": "a book round has no createRound authorization, seed hash, ready hash or signed actions",
+      "name": "player_seed_target",
+      "result": "not_applicable"
+    },
+    {
+      "name": "round_seed",
+      "result": "passed"
+    },
+    {
+      "detail": "a book round has no createRound authorization, seed hash, ready hash or signed actions",
+      "name": "seed_commitment",
+      "result": "not_applicable"
+    },
+    {
+      "detail": "a book round has no createRound authorization, seed hash, ready hash or signed actions",
+      "name": "ready_hash",
+      "result": "not_applicable"
+    },
+    {
+      "detail": "a book round has no createRound authorization, seed hash, ready hash or signed actions",
+      "name": "transcript",
+      "result": "not_applicable"
+    },
+    {
+      "detail": "a book round has no createRound authorization, seed hash, ready hash or signed actions",
+      "name": "action_signatures",
+      "result": "not_applicable"
+    },
+    {
+      "name": "configuration",
+      "result": "passed"
+    },
+    {
+      "name": "payout",
+      "result": "passed"
+    },
+    {
+      "name": "onchain_record",
+      "result": "passed"
+    },
+    {
+      "detail": "no proof is generated for the round yet",
+      "name": "proofs",
+      "result": "not_applicable"
+    },
+    {
+      "name": "commitment_signature",
+      "result": "passed"
+    },
+    {
+      "name": "commitment_record_hash",
+      "result": "passed"
+    },
+    {
+      "name": "start_signature",
+      "result": "passed"
+    },
+    {
+      "name": "player_seed",
+      "result": "passed"
+    },
+    {
+      "name": "receipt_signature",
+      "result": "passed"
+    },
+    {
+      "name": "receipt_consistency",
+      "result": "passed"
+    }
+  ],
+  "closed": true,
+  "game": {
+    "gameCode": "book-slot",
+    "gameId": 3,
+    "gameVersion": 1,
+    "packageHash": "0x6c25e68420e8fa0df0b855383c47875377367997f8c7ba67b1674720fa402ba6"
+  },
+  "kernel": {
+    "name": "the SuperEngine fairness kernel",
+    "vectorSets": [
+      "kernel/public/v1/seed",
+      "kernel/public/v1/shuffle-draw",
+      "kernel/public/v1/steps-derive",
+      "kernel/public/v1/derive",
+      "kernel/public/v1/round-secret-hash",
+      "kernel/public/v1/coin-flip-payout",
+      "kernel/public/v1/steps-payout",
+      "kernel/public/v1/weighted-draw",
+      "kernel/public/v1/book-draw",
+      "kernel/public/v1/book-table-commitment",
+      "kernel/public/v1/book-seed",
+      "kernel/public/v1/round-seed"
+    ],
+    "version": 1
+  },
+  "payout": {
+    "amount": "0",
+    "currency": "USD",
+    "decimals": 2
+  },
+  "playerSeed": {
+    "commitment": {
+      "actionKey": "0xee158692cfb8ab4da611a287f2c9d9e310188b84",
+      "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+      "digest": "0x21218d72a23429e9030fb6e7f5066574a232dd7cb108b116c797da566aedd2dd",
+      "gameId": 3,
+      "gameVersion": 1,
+      "playerSeedHash": "0xbf893f21f81de43db8ecdd59e853329f0ba769119375f341e948ca17188968b3",
+      "recordHash": "0x014b777b02c42b5e203a1a8ef55c8ac148c9a125ce0bdaa550915814fd961291",
+      "registryAddress": "0x34ed9401cccdd9ac9e6d4a49cbe21f1734b00963",
+      "registryChainId": 31337,
+      "round": "0x01a2a2ea03507445babeaa830c0e952200000000000000000000000000000000",
+      "secretHash": "0xcb6fb9765b9d7c0145719c2c777915efe02bb796d39168ac5b60fa44fe70f862",
+      "signature": "0x7048de2d0b2e66d2ad29e92ea3eb1e4ee614c356616c702674672a53b3faa5b9504b5c31f777e429930a34554f1b781694e63f192a84cbc90acad2d4d924ba271c",
+      "signer": "0x953b37eca89f080e23abac2e11e723f34da2b330",
+      "stake": "100",
+      "startDeadline": 1798029875,
+      "termsHash": "0x6c25e68420e8fa0df0b855383c47875377367997f8c7ba67b1674720fa402ba6"
+    },
+    "openingLandedAt": "2026-12-23T12:39:38Z",
+    "openingRecord": "0x01a2a2ea03507445babeaa830c0e952200000000000000000000000000000000a824d63e17348168b4699932449ff6ab00ce67149321e395acbd4861a591e8bb55534400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000064000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000cb6fb9765b9d7c0145719c2c777915efe02bb796d39168ac5b60fa44fe70f862706c617965722d73656564000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006c25e68420e8fa0df0b855383c47875377367997f8c7ba67b1674720fa402ba65188623e2276bf76ef472958048794881669b4613e6369df24906d49b29aa15f000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000003e80000000000000000000000000000000000000000000000000000000000000001",
+    "records": {
+      "close": {
+        "payout": {
+          "amount": "0",
+          "currency": "USD",
+          "decimals": 2
+        },
+        "resultHash": "0x4b454423de9eef143b6636958cbc2e37c8006a9004bb3b970996201061d8cce9"
+      },
+      "endedAt": "2026-12-23T12:39:35Z",
+      "form": "batched",
+      "proofs": [
+        {
+          "head": {
+            "closedAt": 1798029576,
+            "leafCount": 2,
+            "prevHead": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "root": "0x9f889b6e715c3ea9bbb47e7464705967123aae38c3da46a1ff0f1708237d5d35",
+            "seq": 1,
+            "signature": "0xe41615f6c2290f1086958335e76feb061b534e34258b54c5315ed3d15412e4961ccd8b779f83c4a496aab7b886f87b6b32b4ab6e79d48864f35031f07adef6181b"
+          },
+          "kind": "created",
+          "leafIndex": 0,
+          "log": {
+            "chainId": 31337,
+            "verifyingContract": "0x34ed9401cccdd9ac9e6d4a49cbe21f1734b00963"
+          },
+          "path": [
+            "0x49518805c54239faece1de7b014b16caf4342aa680036aa4b842614a8956f35f"
+          ],
+          "root": "0x9f889b6e715c3ea9bbb47e7464705967123aae38c3da46a1ff0f1708237d5d35",
+          "rootTransaction": "0x30148898c512994dc7e434e2e3c8de85fa4e603e28c94ded83ecf639f61d08e3",
+          "seq": 1
+        },
+        {
+          "head": {
+            "closedAt": 1798029576,
+            "leafCount": 2,
+            "prevHead": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "root": "0x9f889b6e715c3ea9bbb47e7464705967123aae38c3da46a1ff0f1708237d5d35",
+            "seq": 1,
+            "signature": "0xe41615f6c2290f1086958335e76feb061b534e34258b54c5315ed3d15412e4961ccd8b779f83c4a496aab7b886f87b6b32b4ab6e79d48864f35031f07adef6181b"
+          },
+          "kind": "closed",
+          "leafIndex": 1,
+          "log": {
+            "chainId": 31337,
+            "verifyingContract": "0x34ed9401cccdd9ac9e6d4a49cbe21f1734b00963"
+          },
+          "path": [
+            "0x14d5dbe6772e08b571bf25781efa591e51277194787c619142ed3cabcbf9e178"
+          ],
+          "root": "0x9f889b6e715c3ea9bbb47e7464705967123aae38c3da46a1ff0f1708237d5d35",
+          "rootTransaction": "0x30148898c512994dc7e434e2e3c8de85fa4e603e28c94ded83ecf639f61d08e3",
+          "seq": 1
+        }
+      ],
+      "statements": [
+        {
+          "evidence": "0x014b777b02c42b5e203a1a8ef55c8ac148c9a125ce0bdaa550915814fd961291",
+          "kind": "created",
+          "signature": "0x1df4b59fa42fcc8ae2ca1cf347880520c231af970c8f83df31704a5cf376dcee3edd90c5171c4a2797b71dcbe9c930ea0faa882c4ad18e97a50de40b281de6521b"
+        },
+        {
+          "evidence": "0x2bd273bd90c6f4af1abc4debec144bb2311e5dd706ec1639dcaa9342fda15585",
+          "kind": "closed",
+          "signature": "0x0d71c88e0304a1f01ece2c21ce74d08f11359a0f6bebae375b45dbd62da8cf471b0bd95323515e6ba9f5d189d939b913a517102aa3a9cf69af4b3b07a39a5b3e1b"
+        }
+      ]
+    },
+    "starts": [
+      {
+        "receipt": {
+          "receivedAt": 1798029575,
+          "result": 1,
+          "round": "0x01a2a2ea03507445babeaa830c0e952200000000000000000000000000000000",
+          "signature": "0x6c008c12e6e9984a74891fc7feee0fffc51d5f04ba879f38066da2ef2193f32842f7a4705d86661b610f9eedd0e950cf889e828c5ef0513efd7dbe238cd2bfd91b",
+          "standing": "0x94b853b2522d07c8ccbd8b048a0158ecede425f5839e878baffdb8b1cf2abce4",
+          "start": "0x94b853b2522d07c8ccbd8b048a0158ecede425f5839e878baffdb8b1cf2abce4"
+        },
+        "start": {
+          "commitment": "0x21218d72a23429e9030fb6e7f5066574a232dd7cb108b116c797da566aedd2dd",
+          "digest": "0x94b853b2522d07c8ccbd8b048a0158ecede425f5839e878baffdb8b1cf2abce4",
+          "fresh": "0x6ada929b3c7cdfcad13493ee7991d9bb6830f3556c769bf57694c6019fb7b66c",
+          "round": "0x01a2a2ea03507445babeaa830c0e952200000000000000000000000000000000",
+          "signature": "0x32a1dc58e19e64ae2e4d42f6491868545b670e04d9e9ff1e5dfb395f49e6483f0b52bd5b146532d6fb9627734637423110f755c0f6e3f411c9401e5d09231c4c1c",
+          "typed": "0x696e746567726174696f6e"
+        }
+      }
+    ]
+  },
+  "recomputed": {
+    "draw": {
+      "index": 0,
+      "multiplierMilli": "0"
+    },
+    "kind": "lost",
+    "payout": {
+      "amount": "0",
+      "currency": "USD",
+      "decimals": 2
+    },
+    "steps": []
+  },
+  "reveal": {
+    "roundSecret": "0x41c4e608b9dbee09e0ff54eccb6c8f75ba517e040a5592ea33b11283e82ff9ca",
+    "seed": "0x1ac8bc55ae2c114c29806f15fac67e4607ddc308e8c7b38fa3a6175628e3d654"
+  },
+  "roundId": "01a2a2ea-0350-7445-babe-aa830c0e9522",
+  "shape": [],
+  "startRule": "player-seed",
+  "status": "lost"
+}
+

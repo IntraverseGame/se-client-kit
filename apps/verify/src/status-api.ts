@@ -2,6 +2,8 @@
 // error status, no answer, and a body that does not validate are one outcome,
 // "unavailable": none of them says anything about a round.
 
+import { VERIFY_ROUTES } from "@intraverse/se-client-play-client";
+
 import { parseStatus, type VerifierStatus } from "./status-body.ts";
 import { createVerifyTransport, type VerifyApiOptions } from "./verify-api.ts";
 
@@ -22,8 +24,7 @@ export const createStatusApi = (options: VerifyApiOptions): StatusApi => {
     readStatus: async () => {
       try {
         const { body } = await transport.send({
-          method: "GET",
-          path: "/status",
+          ...VERIFY_ROUTES.getVerifierStatus,
           retry: "never",
         });
         const status = parseStatus(body);

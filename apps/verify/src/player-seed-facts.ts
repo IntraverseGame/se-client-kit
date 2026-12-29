@@ -53,6 +53,35 @@ export type SeedFacts = {
   readonly isBook: boolean;
 };
 
+const PLAYED_OUT: ReadonlySet<string> = new Set(["won", "lost"]);
+
+/**
+ * A config round its time limit ended before the first move: the body calls it
+ * canceled and gives no payout, and its record is a close that pays the bet
+ * back.
+ */
+export const isUnplayedExpiry = ({ evidence, isBook }: SeedFacts): boolean =>
+  !isBook &&
+  evidence.status === "canceled" &&
+  evidence.closeReason === "expired" &&
+  evidence.actions.length === 0;
+
+/** The round's last record is `closed`. */
+export const endsClosed = (f: SeedFacts): boolean =>
+  PLAYED_OUT.has(f.evidence.status) || isUnplayedExpiry(f);
+
+/** The round ended with no close: canceled, voided, or refused. */
+export const isOff = (f: SeedFacts): boolean =>
+  f.evidence.closure !== undefined ||
+  (f.evidence.status === "canceled" && !isUnplayedExpiry(f));
+
+/**
+ * A config round voided or refused with no accepted start: the engine signs its
+ * records only after one, so it has none.
+ */
+export const neverStarted = (f: SeedFacts): boolean =>
+  !f.isBook && f.evidence.closure !== undefined && f.accepted === undefined;
+
 /** Whether two hex values are the same bytes; false when either is absent. */
 export const same = (a: string | undefined, b: string | undefined): boolean =>
   a !== undefined && b !== undefined && sameHex(a, b);
@@ -126,6 +155,20 @@ const pairFor = (
   }
   return undefined;
 };
+
+/**
+ * The signers a batched record may be signed by (V-47): the pinned one of every
+ * pair with the round's registry domain, the current pair and the earlier
+ * ones.
+ */
+export const signerSet = (f: SeedFacts, { domain }: SeedPair): Address[] =>
+  [f.config, ...f.config.earlierPins].flatMap(pin => {
+    const d = f.isBook ? pin.drawRegistryDomain : pin.registryDomain;
+    return d?.chainId === domain.chainId &&
+      d.verifyingContract === domain.verifyingContract
+      ? [pin.runtimeSigner]
+      : [];
+  });
 
 export const factsOf = (
   config: VerifyConfig,

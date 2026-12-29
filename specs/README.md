@@ -175,7 +175,9 @@ the specs' headings.
     checks of a `player-seed` round, the contract record, and the record
     endpoint's configuration
   - [The verifier status page](./verify-page/the-verifier-status.md) — V-42 to
-    V-45
+    V-45, V-49
+  - [The batched record](./verify-page/the-batched-record.md) — V-46 to V-48
+    (RFC-013; ADR-026): check 20 of a round recorded in a signed batch
   - [Coverage at launch](./verify-page.md#coverage-at-launch)
 
   - [Accessibility](./verify-page.md#accessibility-v-14) — V-14

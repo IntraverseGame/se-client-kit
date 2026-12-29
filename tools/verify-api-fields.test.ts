@@ -24,18 +24,31 @@ const load = async (name: string): Promise<Readonly<Record<string, Fields>>> =>
     pathToFileURL(join(root, "apps", "verify", "src", name)).href
   )) as Readonly<Record<string, Fields>>;
 
-const [body, parts, game, amount, book, delegation, close, start, round] =
-  await Promise.all([
-    load("verify-body.ts"),
-    load("verify-parts.ts"),
-    load("verify-game.ts"),
-    load("verify-amount.ts"),
-    load("verify-book.ts"),
-    load("verify-delegation.ts"),
-    load("verify-close-authorization.ts"),
-    load("verify-signed-start.ts"),
-    load("verify-new-round.ts"),
-  ]);
+const [
+  body,
+  parts,
+  game,
+  amount,
+  book,
+  delegation,
+  close,
+  start,
+  round,
+  records,
+  status,
+] = await Promise.all([
+  load("verify-body.ts"),
+  load("verify-parts.ts"),
+  load("verify-game.ts"),
+  load("verify-amount.ts"),
+  load("verify-book.ts"),
+  load("verify-delegation.ts"),
+  load("verify-close-authorization.ts"),
+  load("verify-signed-start.ts"),
+  load("verify-new-round.ts"),
+  load("verify-records.ts"),
+  load("status-body.ts"),
+]);
 
 /** Each object schema of the document, with the reader's field object. */
 const READERS: Readonly<Record<string, Fields | undefined>> = {
@@ -69,6 +82,20 @@ const READERS: Readonly<Record<string, Fields | undefined>> = {
   PlayerSeedStartReceipt: start["PLAYER_SEED_START_RECEIPT_FIELDS"],
   OpeningMessages: start["OPENING_MESSAGES_FIELDS"],
   MarkReadyAuth: start["MARK_READY_AUTH_FIELDS"],
+  PlayerSeedRecords: records["RECORDS_FIELDS"],
+  RecordStatement: records["RECORD_STATEMENT_FIELDS"],
+  RecordProof: records["RECORD_PROOF_FIELDS"],
+  RecordLogRef: records["RECORD_LOG_FIELDS"],
+  RecordHead: records["BATCH_HEAD_FIELDS"],
+  RecordClose: records["CLOSED_RECORD_FIELDS"],
+  RecordIncident: records["RECORD_INCIDENT_FIELDS"],
+  VerifierStatus: status["VERIFIER_STATUS_FIELDS"],
+  VerifierMismatches: status["STATUS_MISMATCHES_FIELDS"],
+  VerifierMismatch: status["STATUS_MISMATCH_FIELDS"],
+  VerifierCoverage: status["STATUS_COVERAGE_FIELDS"],
+  VerifierLastSweep: status["STATUS_LAST_SWEEP_FIELDS"],
+  VerifierTail: status["STATUS_TAIL_FIELDS"],
+  VerifierKernel: status["STATUS_KERNEL_FIELDS"],
 };
 
 /**

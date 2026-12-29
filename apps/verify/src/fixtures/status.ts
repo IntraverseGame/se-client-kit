@@ -34,6 +34,7 @@ export const statusBody = (overrides: Body = {}): Body => ({
   lastSweep: { completedAt: SWEPT_AT, durationSeconds: 61 },
   tail: { completedAt: SWEPT_AT, lagSeconds: 12 },
   kernel: { version: 1 },
+  incidents: [],
   ...overrides,
 });
 

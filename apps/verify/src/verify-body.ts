@@ -48,6 +48,7 @@ import {
 import {
   playerSeed,
   receivedStarts,
+  recordIncident,
   signedStart,
 } from "./verify-signed-start.ts";
 
@@ -83,14 +84,25 @@ const playedSteps = (
   return out;
 };
 
+/** The void reasons the document names as confirmed by the engine's staff. */
+const STAFF_VOIDS: ReadonlySet<string> = new Set([
+  "ROOT_LOST",
+  "STAFF_CANCELLED",
+]);
+
 /** An `idle` round with a void reason or a reject code will not be played. */
 const closureOf = (
   status: string,
   voidReason: string | undefined,
   rejectCode: string | undefined,
-): { closure?: "voided" | "refused" } => {
+): Pick<RoundEvidence, "closure" | "voidedByStaff"> => {
   if (status !== "idle") return {};
-  if (voidReason !== undefined) return { closure: "voided" };
+  if (voidReason !== undefined) {
+    return {
+      closure: "voided",
+      ...(STAFF_VOIDS.has(voidReason) ? { voidedByStaff: true } : {}),
+    };
+  }
   return rejectCode === undefined ? {} : { closure: "refused" };
 };
 
@@ -131,6 +143,7 @@ export const ROUND_VERIFICATION_FIELDS = {
   playerSeed: (v: unknown) => optional(v, playerSeed),
   settledOffChain: (v: unknown) => optional(v, bool),
   demo: (v: unknown) => optional(v, bool),
+  recordIncident: (v: unknown) => optional(v, recordIncident),
 };
 
 /** The body as evidence, or `undefined` when it does not validate. */
@@ -241,6 +254,9 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
     ...(top.settledOffChain === true ? { settledOffChain: true } : {}),
     ...(top.demo === true ? { demo: true as const } : {}),
     ...(top.reveal === undefined ? {} : { reveal: top.reveal }),
+    ...(top.recordIncident === undefined
+      ? {}
+      : { recordIncident: top.recordIncident }),
     gameId: top.game.gameId,
     gameVersion: top.game.gameVersion,
   };

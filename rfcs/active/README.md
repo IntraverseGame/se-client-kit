@@ -24,3 +24,4 @@ goes straight into a spec.
 | [RFC-010](./RFC-010-play-controls-part-2.md)               | active   | autoplay per operator (the Snapshot's `context.autoplay`), loss and win limits on a run, a turbo toggle (ADR-017); Q1 (autoplay of config rounds) open |
 | [RFC-011](./RFC-011-overlapping-book-rounds.md)            | draft    | overlapping book rounds: manual bets of a book game in parallel up to a depth of 8, for a game that declares `overlap` (ADR-018)                       |
 | [RFC-012](./RFC-012-sound.md)                              | draft    | sound over the controller protocol: a `sound` capability and message both ways, a "Sound" switch in the menu, `allow="autoplay"` (ADR-020)             |
+| [RFC-013](./RFC-013-the-batched-record-check.md)           | active   | the verify page checks a record written in a signed batch: the registry first, then the statement, the path, the head, and the root on chain (ADR-026) |

@@ -183,9 +183,9 @@ the layouts below.
   `PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`, `PAGES_CHAIN_PINS`
   (`environment`, `runtimeSigner`, `registryDomain`; optional
   `drawRegistryDomain`, `demoSigner` (never in `earlierPins`), `earlierPins`,
-  `recordEndpoint`), and the optional `PAGES_SIGNER_ORIGIN` and
-  `PAGES_ACCEPT_PENDING_NOTICES` (`true` or unset; never in production). One
-  input builds the Wrapper's `signingPageOrigin` and `acceptPendingNotices` and
+  `recordEndpoint`, `recordRootRegistry`), and the optional
+  `PAGES_SIGNER_ORIGIN` and `PAGES_ACCEPT_PENDING_NOTICES` (`true` or unset;
+  never in production). One input builds the Wrapper's `signingPageOrigin` and `acceptPendingNotices` and
   the signing page's whole document, so they cannot disagree; the Wrapper's and
   the signing page's projects roll back together. The kit reads no chain: the
   four chain fields of `PAGES_CHAIN_PINS` are refused. Origins and project names

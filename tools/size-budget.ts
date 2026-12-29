@@ -56,7 +56,7 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
   { name: VERIFY_OUTPUT, limit: 226_304 },
-  { name: VERIFY_PAGE_GZIP, limit: 71_680 },
+  { name: VERIFY_PAGE_GZIP, limit: 72_704 },
 ];
 
 /** Every file under `signer/`, uncompressed (specs/signing-page.md, SP-14). */

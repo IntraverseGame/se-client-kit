@@ -172,7 +172,7 @@ describe("a round found", () => {
 // reads every check, validated and unused, and the field as the round's
 // delegation, which check 9 recomputes. Neither is taken as a result.
 describe("the key-delegation check and field of the document", () => {
-  it.each(["passed", "failed", "not_applicable"])(
+  it.each(["passed", "failed", "not_applicable", "pending"])(
     "reads a `key_delegation` check that is %s, and leaves the evidence as without it",
     result => {
       const plain = evidenceOf(body());

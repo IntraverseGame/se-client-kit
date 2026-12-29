@@ -3,6 +3,7 @@
 import { hashRoundSeed } from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
 
+import { noRecords } from "./fixtures/batched-records.ts";
 import { HASH } from "./fixtures/player-seed-case.ts";
 import {
   seededBookBody,
@@ -68,7 +69,7 @@ const original18 = async () => {
   return rec(body["payout"])["amount"] as string;
 };
 
-describe("check 18, a refused or cancelled drawn round", () => {
+describe("check 18, a refused or voided drawn round", () => {
   it.each([
     [
       "refused",
@@ -78,9 +79,10 @@ describe("check 18, a refused or cancelled drawn round", () => {
       },
     ],
     [
-      "cancelled",
+      "voided",
       (b: Json) => {
-        b["status"] = "canceled";
+        b["status"] = "idle";
+        b["voidReason"] = "STAFF_CANCELLED";
       },
     ],
   ])(
@@ -102,7 +104,7 @@ describe("check 18, a refused or cancelled drawn round", () => {
         shown.details?.find(d => d.label === "would have paid")?.value,
       ).toBe(`${Number(paid) / 1e6} USD`);
       expect(shown.comparisons).toEqual([]);
-      // Nothing is failed: a refusal is not recomputed, a cancel is the engine's alone.
+      // Nothing is failed: a refusal and a void are the engine's alone.
       expect(report.verdict.kind).not.toBe("mismatch");
     },
   );
@@ -259,5 +261,22 @@ describe("check 12 of a config round, over its opening record", () => {
       kind: "not-recomputable",
       reason: "actions-not-checked",
     });
+  });
+});
+
+const withRecordsSeedHash = (seedHash: string) =>
+  run(
+    seededConfigBody(b => {
+      seeded(b)["records"] = { ...noRecords("batched"), seedHash };
+    }),
+  );
+
+describe("the served records' seed hash (V-47)", () => {
+  it("is compared with the hash of the recomputed seed, under its own name", async () => {
+    const served = seededConfigBody()["seedHash"];
+    expect(failing(await withRecordsSeedHash(String(served)), 17)).toEqual([]);
+    expect(failing(await withRecordsSeedHash(HASH("12")), 17)).toEqual([
+      "records.seedHash",
+    ]);
   });
 });

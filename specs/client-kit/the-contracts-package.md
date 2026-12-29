@@ -30,8 +30,9 @@ logic packages read it and never write to it.
   the verify page's tests, with no kernel logic here), the recorded verify
   bodies `verify/v1/<case>` (`steps-cancel`, `steps-cash-out`, `steps-expired`,
   `steps-full-depth-win`, and `steps-loss`: the verify API's answers for five
-  recorded steps rounds, test data read by the verify page's tests), the
-  key-delegation contract `key-delegation/v1` (its notices,
+  recorded steps rounds; `batched-config` and `batched-book`: its answers for
+  two recorded rounds with a batched record; test data read by the verify page's
+  tests), the key-delegation contract `key-delegation/v1` (its notices,
   `key-delegation/v1 notices`, which the shell, the signing page, and the verify
   page read at run time, and its vectors, `key-delegation/v1 vectors`, which
   `signing`, the shell, and the e2e suite replay in tests), the signed start's
@@ -85,7 +86,7 @@ logic packages read it and never write to it.
   `steps-derive.json`, `derive.json`, `round-secret-hash.json`,
   `coin-flip-payout.json`, `weighted-draw.json`, `book-draw.json`,
   `book-table-commitment.json`, `book-seed.json`, and `steps-payout.json`,
-  recorded in the lock under their set ids; `vectors/verify/v1/`, the five
+  recorded in the lock under their set ids; `vectors/verify/v1/`, the seven
   bodies' files, recorded under their manifest names (`verify/v1/steps-cancel`,
   and so on, one group each); `vectors/key-delegation/v1/vectors.json`, recorded
   as `key-delegation/v1 vectors`; and `vectors/player-start/v1/`, the files
@@ -118,7 +119,7 @@ logic packages read it and never write to it.
   file name: `seed`, `shuffle-draw`, `steps-derive`, `derive`,
   `round-secret-hash`, `coin-flip-payout`, `weighted-draw`, `book-draw`,
   `book-table-commitment`, `book-seed`, and `steps-payout`), `verifyBodies`
-  (`v1` from `verify/v1/`, keyed by file name: the five cases above),
+  (`v1` from `verify/v1/`, keyed by file name: the seven cases above),
   `keyDelegationVectors` (`v1`, the `key-delegation/v1 vectors` file as data of
   unknown shape), and `playerStartVectors` (`v1` from `player-start/v1/`, keyed
   by file name: `vectors` and `start-receipts`).
@@ -158,14 +159,14 @@ logic packages read it and never write to it.
   `Snapshot`; `play-client` never reads it (a Snapshot answer stays `unknown`).
   The verify API document's types are named the same way: `VerifyApiPaths`,
   `VerifyApiOperations`, `VerifyApiComponents`, and `VerifyApiOperationRoutes`
-  (one operation, `getRoundVerification`, `GET /verify/v1/rounds/{roundId}`).
-  The document is its own: it embeds no Snapshot, its `Amount` is an object
-  (`amount` as a base-10 string of base units, `currency`, `decimals`), its
-  `Kernel` carries the round's kernel `version`, and its errors are
-  `application/problem+json`. The lock records its public name,
-  `verify/v1 OpenAPI document`. Its `BookVerification` carries the mode's rows
-  as the optional `table` (`BookTableRow`: `id`, `weight`, `multiplierMilli`),
-  in `VerifyApiComponents` with no public type name added
+  (two operations: `getRoundVerification`, `GET /verify/v1/rounds/{roundId}`,
+  and `getVerifierStatus`, `GET /verify/v1/status`). The document is its own: it
+  embeds no Snapshot, its `Amount` is an object (`amount` as a base-10 string of
+  base units, `currency`, `decimals`), its `Kernel` carries the round's kernel
+  `version`, and its errors are `application/problem+json`. The lock records its
+  public name, `verify/v1 OpenAPI document`. Its `BookVerification` carries the
+  mode's rows as the optional `table` (`BookTableRow`: `id`, `weight`,
+  `multiplierMilli`), in `VerifyApiComponents` with no public type name added
   ([How the kit gets its contracts](./how-the-kit-gets-its-contracts.md), rule
   4).
 - **Display numbers are not amounts.** The generated Snapshot types carry two
@@ -308,9 +309,11 @@ logic packages read it and never write to it.
 The package vendors, beside the rest, the Snapshot schema `se.snapshot/2` with
 its generated types and its `valid/` and `invalid/` vectors, the vectors
 `round-commitment/v1`, `player-start/v2` (its vectors and its receipt vectors),
-and the kernel's `round-seed` file (the `kernel/v1` folder group picks it up). A
-sync that asks for the flag that allows a vector change means something already
-published was edited, and stops. The catalog types, the lock tests, and the set
-lists in `AGENTS.md` follow. A set is retired by one release that removes it
-from the lock, the catalog, and the package, never by an in-place edit (ADR-015,
-decision 6); a retired name is never published again.
+and the kernel's `round-seed` file (the `kernel/v1` folder group picks it up),
+and the batched record's vectors `record-statement/v1`, `batch-head/v1`, and
+`anchoring/batch/v1` (its `leaf` and `batch` files). A sync that asks for the
+flag that allows a vector change means something already published was edited,
+and stops. The catalog types, the lock tests, and the set lists in `AGENTS.md`
+follow. A set is retired by one release that removes it from the lock, the
+catalog, and the package, never by an in-place edit (ADR-015, decision 6); a
+retired name is never published again.

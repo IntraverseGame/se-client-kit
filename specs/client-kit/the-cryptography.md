@@ -395,6 +395,14 @@ dependency:
   signs a typed text longer than 64 bytes.
 - **`StartReceipt`**: the digest and the verification of the engine's signature,
   with the result codes 1 to 5 as a closed set, against the receipt vectors.
+- **`RecordStatement` and `BatchHead`**: the two messages of a batched record
+  (V-47), each with its struct hash and the address its signature recovers to
+  under a registry domain, strictly. The caller compares the address with the
+  signers it pins. `hashBatchHead` is the struct hash only: a head's own hash,
+  and so the next head's `prevHead`, is
+  `keccak256(abi.encode(structHash, signer))` with the signer of that head,
+  whose key can differ from the next one's. The leaf and the Merkle path are the
+  verify page's.
 - **The config transcript root** `T_0` from the commitment's record hash and the
   Snapshot's `seedHash` (W-86, W-15).
 - **The evidence encoding** for the verify link's fragment (V-36), one pure

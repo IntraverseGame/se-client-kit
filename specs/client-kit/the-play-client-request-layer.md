@@ -293,7 +293,9 @@ the problem mapping and the retry rules apply as for the Play API.
   table (`VerifyApiOperationRoutes` in `contracts`) by `verifyRoute`, as
   `PLAY_ROUTES` is against the Play API's. The round id is percent-encoded into
   the path; its form (a UUIDv7 in lowercase, `400 INVALID_ARGUMENT` otherwise)
-  is the caller's check.
+  is the caller's check. `VERIFY_ROUTES.getVerifierStatus` is `GET /status`; the
+  client has no function for it, and the verify page sends it on the transport
+  itself, one attempt a read.
 - **No credential.** The read is public: it takes no `authorization`, sends no
   `Authorization` header, and its retry class is `idempotent` (a read).
 - **Answer.** `{ body, receivedAtMs, clockOffsetMs }` with `body: unknown`. A

@@ -99,6 +99,11 @@ export const text = (v: unknown, pattern?: RegExp): Read<string> =>
   typeof v === "string" && (pattern === undefined || pattern.test(v)) ? v : Bad;
 export const oneOf = (v: unknown, values: ReadonlySet<string>): Read<string> =>
   typeof v === "string" && values.has(v) ? v : Bad;
+/** One of `values`, typed as it is listed. */
+export const member =
+  <T extends string>(values: readonly T[]) =>
+  (v: unknown): Read<T> =>
+    values.find(value => value === v) ?? Bad;
 export const int = (
   v: unknown,
   min: number,
@@ -109,6 +114,19 @@ export const int = (
     : Bad;
 export const bool = (v: unknown): Read<boolean> =>
   typeof v === "boolean" ? v : Bad;
+const DATE_TIME =
+  /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:(\.\d{1,3})\d*)?(Z|[+-]\d{2}:\d{2})$/u;
+
+/** An RFC 3339 date and time, to the millisecond. */
+export const dateTime = (v: unknown): Read<Date> => {
+  if (typeof v !== "string") return Bad;
+  const [, local = "", fraction = "", zone = ""] = DATE_TIME.exec(v) ?? [];
+  const date = new Date(local + fraction + zone);
+  const days = new Date(`${local}Z`);
+  if (Number.isNaN(date.getTime()) || Number.isNaN(days.getTime())) return Bad;
+  // A date that does not exist, such as 30 February, rolls into the next month.
+  return days.toISOString().startsWith(local) ? date : Bad;
+};
 export const optional = <T>(
   v: unknown,
   read: (v: unknown) => Read<T>,

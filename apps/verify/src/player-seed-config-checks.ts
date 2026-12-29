@@ -1,14 +1,11 @@
 // Checks 9 and 10 of a `player-seed` config round (V-38): the key delegation
 // and the signed actions, over the opening record in place of `createRoundAuth`.
 
-import {
-  type CheckResult,
-  compare,
-  PAYOUT_COMPARISON,
-  settled,
-} from "./check-result.ts";
+import { batchedCloseOf } from "./batched-close.ts";
+import { type CheckResult, PAYOUT_COMPARISON } from "./check-result.ts";
 import { checkKeyDelegation } from "./key-delegation-check.ts";
 import type { SeedFacts } from "./player-seed-facts.ts";
+import { noOpeningRecord } from "./record-read.ts";
 import { checkSignedActions } from "./signed-actions-check.ts";
 import { newRound } from "./verify-new-round.ts";
 import { Bad } from "./verify-readers.ts";
@@ -29,9 +26,7 @@ export const configChecks = (
       ? []
       : [checkKeyDelegation(evidence.keyDelegation, opened, ended)]),
     opened === undefined || f.pair === undefined || f.record === undefined
-      ? settled(10, [compare("newRound (the opening record)", "present")], {
-          note: "The opening record was not served or is not well formed.",
-        })
+      ? noOpeningRecord(10)
       : checkSignedActions(
           evidence,
           f.pair.pin,
@@ -40,7 +35,7 @@ export const configChecks = (
           outcome.losers,
           outcome.comparisons.find(c => c.name === PAYOUT_COMPARISON)
             ?.recomputed,
-          { newRound: opened, seedHash },
+          { newRound: opened, seedHash, closeItem: batchedCloseOf(f) },
         ),
   ];
 };

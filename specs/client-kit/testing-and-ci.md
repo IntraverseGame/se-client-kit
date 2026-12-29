@@ -123,7 +123,7 @@ and quick to load, so each raise is a reviewed change to `tools/size-budget.ts`
 and this list:
 
 - verify output: 226304 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 71680 bytes. `verify/index.html` and every `.js` and `.css`
+- verify page, gzip: 72704 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 

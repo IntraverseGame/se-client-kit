@@ -65,6 +65,7 @@ const pagesTool = (await import(
 const toolInputs = (
   earlierPins: unknown,
   recordEndpoint?: unknown,
+  recordRootRegistry?: unknown,
 ): Readonly<Record<string, string>> => {
   const document = configDocument();
   return {
@@ -76,6 +77,7 @@ const toolInputs = (
       registryDomain: document["registryDomain"],
       earlierPins,
       recordEndpoint,
+      recordRootRegistry,
     }),
     PAGES_GAME_ORIGINS: "https://game.example",
     PAGES_OPERATOR_ORIGINS: "https://operator.example",
@@ -86,9 +88,10 @@ const toolInputs = (
 const verifierDocument = (
   earlierPins: unknown,
   recordEndpoint?: unknown,
+  recordRootRegistry?: unknown,
 ): unknown => {
   const result = pagesTool.buildPagesConfigs(
-    toolInputs(earlierPins, recordEndpoint),
+    toolInputs(earlierPins, recordEndpoint, recordRootRegistry),
   );
   if (!result.ok) throw new Error(result.issues.join("; "));
   return JSON.parse(result.configs.verifier);
@@ -218,5 +221,65 @@ describe("recordEndpoint, the verifier's field (V-40)", () => {
         ).ok,
       ).toBe(false);
     }
+  });
+});
+
+describe("recordRootRegistry, the verifier's field (V-40)", () => {
+  const record = { url: "https://record.example/rpc", chainId: 8453 };
+  const registry = "0x3333333333333333333333333333333333333333";
+
+  it("the page accepts it, and the Wrapper refuses it as an unknown field", () => {
+    const document = configDocument({ recordRootRegistry: registry });
+    expect(
+      issuesOf(verify.validateEnvironmentConfig(document, OWN_ORIGIN)),
+    ).toEqual([]);
+    expect(
+      issuesOf(wrapper.validateEnvironmentConfig(document, OWN_ORIGIN)),
+    ).toEqual(["unknown-field recordRootRegistry"]);
+  });
+
+  it("the Pages tool writes it into the verifier's document only, and the page accepts that document", () => {
+    expect(
+      pagesTool.buildPagesConfigs(toolInputs([], record, registry)),
+    ).toMatchObject({
+      ok: true,
+      configs: { wrapper: expect.not.stringContaining("recordRootRegistry") },
+    });
+    const document = verifierDocument([], record, registry);
+    expect(document).toMatchObject({ recordRootRegistry: registry });
+    expect(
+      issuesOf(
+        verify.validateEnvironmentConfig(document, "https://verifier.example"),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["the zero address", `0x${"00".repeat(20)}`],
+    ["a short address", "0x33"],
+    ["an object", { address: registry }],
+  ])("the tool and the page both refuse %s", (_, bad) => {
+    const result = pagesTool.buildPagesConfigs(toolInputs([], record, bad));
+    expect(result).toEqual({
+      ok: false,
+      issues: [
+        "PAGES_CHAIN_PINS: recordRootRegistry is not a non-zero address",
+      ],
+    });
+    expect(
+      verify.validateEnvironmentConfig(
+        configDocument({ recordRootRegistry: bad }),
+        OWN_ORIGIN,
+      ).ok,
+    ).toBe(false);
+  });
+
+  it("the tool refuses one with no endpoint to read it through", () => {
+    expect(
+      pagesTool.buildPagesConfigs(toolInputs([], undefined, registry)),
+    ).toEqual({
+      ok: false,
+      issues: ["PAGES_CHAIN_PINS: recordRootRegistry needs recordEndpoint"],
+    });
   });
 });

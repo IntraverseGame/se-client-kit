@@ -175,6 +175,29 @@ export const START_RECEIPT: StructType = {
   ],
 };
 
+// A batched record's two messages, pinned by the `record-statement/v1` and
+// `batch-head/v1` vectors. No contract accepts a `RecordStatement`.
+export const RECORD_STATEMENT: StructType = {
+  name: "RecordStatement",
+  fields: [
+    { name: "version", type: "uint8" },
+    { name: "kind", type: "uint8" },
+    { name: "roundId", type: "bytes32" },
+    { name: "evidence", type: "bytes32" },
+  ],
+};
+
+export const BATCH_HEAD: StructType = {
+  name: "BatchHead",
+  fields: [
+    { name: "seq", type: "uint64" },
+    { name: "root", type: "bytes32" },
+    { name: "leafCount", type: "uint32" },
+    { name: "prevHead", type: "bytes32" },
+    { name: "closedAt", type: "uint64" },
+  ],
+};
+
 // The `abi.encode` tuples the verify page recomputes. They are not EIP-712
 // structs: each is hashed as `keccak256(abi.encode(...))`, with no type hash.
 // The field order and types are the Snapshot schema's (`NewRound`, "11 static

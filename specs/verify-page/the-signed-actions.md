@@ -267,6 +267,21 @@ authorization's own words.
     before, and check 10 is not thereby "not checked" (the label never was a
     reason).
 
+    **The signed `closed` statement.** A round recorded in a batch has no
+    `closeAuthorization`; its close is `records.close` and the engine's `closed`
+    statement ([V-47](./the-batched-record.md)). A body whose `records.form` is
+    `batched` and that carries a `closeAuthorization` is a mismatch, whatever
+    the two say. With a `records.close`, or a `closed` statement in the
+    `batched` form, item 10 rebuilds the statement's evidence hash from the
+    recomputed `T_0`, the payout, the expired flag, `lastActionHash`, and
+    `resultHash`, and compares it with the statement's; the statement's
+    signature must recover to a signer of V-47's signer set; and
+    `lastActionHash`, `payout`, and `expired` are compared as above. It does so
+    beside a `closeAuthorization` too: each must hold. Completeness is
+    established when the evidence hash, the signature, and `lastActionHash`
+    match. A `records.close` with no `closed` statement, or a `closed` statement
+    with no usable `records.close`, is a mismatch.
+
 The check is a mismatch if any of items 1 to 10 mismatches; otherwise "not
 checked" if any of items 1 to 9 is (the items that ran are listed, as check 9
 lists its own); otherwise it matches. Item 8 "matches" only adds one comparison:
@@ -434,7 +449,9 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
 | a signed payout or `expired` flag the page recomputed otherwise                                 | mismatch (item 10), naming the field                                                                                       |
 | a close authorization with check 7 recomputing no payout                                        | the payout line is "not checked"; the other comparisons run                                                                |
 | a past `expiry`                                                                                 | never a mismatch (no clock, no rule in the document)                                                                       |
-| no `closeAuthorization` (canceled, book, older body)                                            | item 10 absent; "completeness not checked" stays; check 10 unaffected                                                      |
+| a `records.close` whose `closed` statement is absent, forged, or over other values              | mismatch (item 10)                                                                                                         |
+| a `closeAuthorization` in a body whose record is `batched`                                      | mismatch (item 10)                                                                                                         |
+| no `closeAuthorization`, no `records.close`, and no batched `closed` statement                  | item 10 absent; "completeness not checked" stays; check 10 unaffected                                                      |
 | an action after a losing pick, a last pick, or a cash-out; a cancel that is not the only action | item 8: a mismatch naming the sequence                                                                                     |
 | a cash-out with no pick before it                                                               | not stated by the vendored document: not checked, never a mismatch (the `TODO(#292)` at item 8)                            |
 | no losers (check 7 derived none) or items 5 to 7 not matching                                   | item 8 "not checked" (a cancel alone excepted), so check 10 is "not checked"                                               |

@@ -215,6 +215,9 @@ const withVectors = (run: (packageDir: string) => void): void => {
       ["snapshot-v2/valid", "p.json"],
       ["snapshot-v2/invalid", "q.json"],
       ["round-commitment/v1", "r.json"],
+      ["record-statement/v1", "s.json"],
+      ["batch-head/v1", "t.json"],
+      ["anchoring/batch/v1", "u.json"],
     ] as const) {
       mkdirSync(join(vectors, folder), { recursive: true });
       writeFileSync(join(vectors, folder, file), "{}\n");

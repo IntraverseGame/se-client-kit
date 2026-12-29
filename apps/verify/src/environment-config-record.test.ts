@@ -80,3 +80,47 @@ describe("recordEndpoint (V-40)", () => {
     expect(codes(document(loopback))).toEqual(["invalid-record-endpoint"]);
   });
 });
+
+describe("recordRootRegistry (V-40)", () => {
+  const ADDRESS = "0xAbCdEf0123456789aBcDeF0123456789abcdef01";
+
+  it("is optional, and read in lowercase", () => {
+    expect(accepted(environmentDocument()).recordRootRegistry).toBeUndefined();
+    expect(
+      accepted(environmentDocument({ recordRootRegistry: ADDRESS }))
+        .recordRootRegistry,
+    ).toBe(ADDRESS.toLowerCase());
+  });
+
+  it.each([
+    ["the zero address", `0x${"00".repeat(20)}`],
+    ["a short address", ADDRESS.slice(0, -1)],
+    ["a list", [ADDRESS]],
+    ["an object", { address: ADDRESS }],
+    ["null", null],
+    ["no text", ""],
+  ])("refuses %s, at the field", (_, recordRootRegistry) => {
+    expect(issues(environmentDocument({ recordRootRegistry }))).toEqual([
+      { code: "invalid-record-root-registry", field: "recordRootRegistry" },
+    ]);
+  });
+
+  it("is never a field of an earlier pair", () => {
+    expect(
+      codes(
+        environmentDocument({
+          earlierPins: [
+            {
+              registryDomain: {
+                chainId: 1,
+                verifyingContract: `0x${"12".repeat(20)}`,
+              },
+              runtimeSigner: `0x${"34".repeat(20)}`,
+              recordRootRegistry: ADDRESS,
+            },
+          ],
+        }),
+      ),
+    ).toEqual(["invalid-earlier-pins"]);
+  });
+});

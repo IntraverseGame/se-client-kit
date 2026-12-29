@@ -1,4 +1,4 @@
-// The verify API operation as the client sees it (`/verify/v1`): the route,
+// The verify API's operations as the client sees them (`/verify/v1`): the routes,
 // checked at compile time against the types generated from the vendored verify
 // API document, and `getRoundVerification` on the request layer. The answer is
 // `unknown`: a round's evidence is untrusted until the consumer (the verify
@@ -53,6 +53,7 @@ export const VERIFY_ROUTES: Readonly<Record<VerifyOperationId, VerifyRoute>> =
       "getRoundVerification",
       "/verify/v1/rounds/{roundId}",
     ),
+    getVerifierStatus: verifyRoute("getVerifierStatus", "/verify/v1/status"),
   });
 
 /**

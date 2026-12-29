@@ -67,6 +67,11 @@ export const catalogSource = (packageDir: string): string => {
   ];
   // Each round-commitment version's folder under src/vectors/round-commitment/.
   const roundCommitmentGroups = [folderGroup("round-commitment/v1", "v1")];
+  // The two signed messages of a batched record, by version.
+  const recordStatementGroups = [folderGroup("record-statement/v1", "v1")];
+  const batchHeadGroups = [folderGroup("batch-head/v1", "v1")];
+  // The leaf and the tree of a batch of records, by version.
+  const batchGroups = [folderGroup("anchoring/batch/v1", "v1")];
   lines.push(
     'import signing from "./signing.json" with { type: "json" };',
     'import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };',
@@ -121,6 +126,21 @@ export const catalogSource = (packageDir: string): string => {
     "  readonly v1: VectorSet;",
     "};",
     "",
+    "export type RecordStatementVectors = {",
+    "  /** The `record-statement/v1` vectors, by file name: `vectors`. */",
+    "  readonly v1: VectorSet;",
+    "};",
+    "",
+    "export type BatchHeadVectors = {",
+    "  /** The `batch-head/v1` vectors, by file name: `vectors`. */",
+    "  readonly v1: VectorSet;",
+    "};",
+    "",
+    "export type BatchVectors = {",
+    "  /** The batch format `anchoring/batch/v1`, by file name: `leaf` and `batch`. */",
+    "  readonly v1: VectorSet;",
+    "};",
+    "",
     "export type KeyDelegationVectors = {",
     "  /** The key-delegation contract `key-delegation/v1`: its vectors file. */",
     "  readonly v1: unknown;",
@@ -139,6 +159,12 @@ export const catalogSource = (packageDir: string): string => {
     `export const snapshotV2Vectors: SnapshotV2Vectors = {\n${snapshotV2Groups.join("\n")}\n};`,
     "",
     `export const roundCommitmentVectors: RoundCommitmentVectors = {\n${roundCommitmentGroups.join("\n")}\n};`,
+    "",
+    `export const recordStatementVectors: RecordStatementVectors = {\n${recordStatementGroups.join("\n")}\n};`,
+    "",
+    `export const batchHeadVectors: BatchHeadVectors = {\n${batchHeadGroups.join("\n")}\n};`,
+    "",
+    `export const batchVectors: BatchVectors = {\n${batchGroups.join("\n")}\n};`,
     "",
     "export const keyDelegationVectors: KeyDelegationVectors = { v1: keyDelegationV1 };",
     "",
