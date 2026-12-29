@@ -39,6 +39,9 @@ import {
 } from "./preview-session.ts";
 import { versionDecreases } from "./snapshot-versions.ts";
 
+/** More seeds than the rounds a test plays (`MAX_ROUNDS`): one per bet. */
+const PUBLIC_SEED_DRAWS = 64;
+
 type PreviewFixtures = {
   readonly previewEnvironment: PreviewEnvironment;
   readonly previewDocument: PreviewDocument;
@@ -79,9 +82,14 @@ export const test = base.extend<PreviewFixtures>({
       expect(traceMode(testInfo), "tracing must be off in preview").toBe("off");
       const seed = randomBytes(4).readUInt32LE();
       // One key per test, the same for every document of it: the scan knows it.
+      // The draws after it are the seed made before each bet (W-83), which the
+      // Wrapper stores and shows by design, so they are scripted as public.
       const draws = await stubRandomValues(context, seed, {
         origin: previewEnvironment.origin,
         bytes: [...randomBytes(32)],
+        next: Array.from({ length: PUBLIC_SEED_DRAWS }, () => [
+          ...randomBytes(32),
+        ]),
       });
       guard.addSecretSource(keyDrawSecrets(draws));
       await use(draws);

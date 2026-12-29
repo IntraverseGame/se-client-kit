@@ -88,7 +88,9 @@ which credentials, is the backend's.
   output (4 KiB). It receives the runner's environment plus
   `SE_E2E_PREVIEW_ORIGIN`.
 - **Does** whatever the stack needs to give a new player enough funds for the
-  run: at least 40 rounds times the smallest bet the game offers, plus a margin.
+  run: at least 40 rounds times the stake, plus a margin. The stake is the
+  fourth bet option the game offers: the suite raises the bet to it, since at
+  the smallest one a win can pay back exactly the stake ("Bet returned").
 - **Prints** exactly one line on standard output and exits 0: the launch URL,
   which is the preview origin, `/`, then `#` and the launch code. No other line
   break, no carriage return, no credentials, no query, no path beyond `/`, and a
