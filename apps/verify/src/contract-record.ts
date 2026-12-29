@@ -24,13 +24,19 @@ import {
 } from "./check-result.ts";
 import type { Comparison } from "./fairness-checks.ts";
 import { RECORDS } from "./messages-records.ts";
-import { isOff, PLAYED_OUT, type SeedFacts } from "./player-seed-facts.ts";
+import {
+  endsClosed,
+  isOff,
+  neverStarted,
+  type SeedFacts,
+} from "./player-seed-facts.ts";
 import {
   CONFIG_STATUSES,
   DRAW_STATUSES,
   decodeRegistryRecord,
   expectedHashes,
   getRoundCalldata,
+  unplayedClose,
 } from "./record-codec.ts";
 import {
   noOpeningRecord,
@@ -61,7 +67,7 @@ const statusAgainst = (
     const text = "a round the engine cancelled, voided or refused";
     return compare(name, text, isOff(f) ? text : engine);
   }
-  return status === "Closed" && evidence.status === "canceled"
+  return status === "Closed" && evidence.status === "canceled" && !endsClosed(f)
     ? compare(name, "a round the engine did not cancel", engine)
     : undefined;
 };
@@ -133,13 +139,14 @@ const checkForm = async (
   const names = f.isBook ? DRAW_STATUSES : CONFIG_STATUSES;
   const status = names[record.status] as string;
   if (record.status === 0) {
-    return batched === undefined
-      ? overdueAfter(
+    if (batched !== undefined) return checkBatched(deps, batched, signal);
+    return neverStarted(f)
+      ? notChecked(20, RECORDS.nothing)
+      : overdueAfter(
           deps,
           openedAt(f, c),
           "Record not written yet: the round is inside the 25 hours the engine's record signatures live.",
-        )
-      : checkBatched(deps, batched, signal);
+        );
   }
   const details = [{ label: "record status", value: status }];
   // The engine fixes a round's form when it creates it.
@@ -177,6 +184,9 @@ const checkForm = async (
       20,
       [
         byBytes(`evidence hash (${status})`, exact, record.evidenceHash),
+        ...(status === "Closed"
+          ? unplayedClose(f, f.evidence.closeAuthorization)
+          : []),
         ...key,
       ],
       {
@@ -202,7 +212,7 @@ const checkForm = async (
     );
   }
   // A result the engine published must come with what its closed record holds.
-  if (status === "Closed" && PLAYED_OUT.has(f.evidence.status)) {
+  if (status === "Closed" && endsClosed(f)) {
     return settled(
       20,
       [byBytes("evidence hash (Closed)", undefined, record.evidenceHash)],

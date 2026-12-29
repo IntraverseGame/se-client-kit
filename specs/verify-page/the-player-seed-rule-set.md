@@ -112,11 +112,12 @@ link (V-36).
   | the record matches                                                                                      | "the record matches"                                  | passes                   |
   | no record yet, and the round is inside the **25 hours** the engine's record signatures live             | "record not written yet"                              | not a failure            |
   | no record, after the 25 hours                                                                           | "no record was written"                               | fails                    |
+  | no record of a config round voided or refused with no accepted start, at any time                       | the engine says that nothing was recorded             | not a failure            |
   | no endpoint is configured, the endpoint's chain id is not the domain's, or the endpoint does not answer | "record not checked"                                  | not a failure, qualified |
   | a record that differs                                                                                   | the differing field and both values                   | fails                    |
   | a commitment served without its opening record, or with one that is not well formed                     | that the opening record is missing                    | fails                    |
   | a `Canceled` record of a round the body does not call canceled, voided, or refused                      | the record's status and the engine's                  | fails                    |
-  | a `Closed` record of a round the body calls canceled                                                    | the record's status and the engine's                  | fails                    |
+  | a `Closed` record of a round the body calls canceled, unless it expired before its first move           | the record's status and the engine's                  | fails                    |
   | a `Closed` record of a won or lost round whose body does not hold what the closing hash is made from    | the record's hash, and that the body lacks its values | fails                    |
   | any other record whose hash the page cannot build                                                       | "record not checked"                                  | not a failure, qualified |
 
@@ -124,6 +125,12 @@ link (V-36).
   round has one without the other. The page fails such a body before it asks the
   chain. A round with no commitment, which was refused before it, is "record not
   checked".
+
+  The engine signs a config round's records only after it accepts the start, so
+  a round that never started has none. A config round that expired before its
+  first move is served as `canceled` with the close reason `expired`, no action,
+  and no payout, and its record is `Closed`: its close must have the expired
+  flag, no last action, and the bet as its payout.
 
   The status is compared before the hash, for config and book rounds alike.
   `settledOffChain` excuses no status: it is one unsigned flag. A voided or

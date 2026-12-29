@@ -84,20 +84,28 @@ address, so a batched round still names the registry its commitment names.
   4. **The records owed** are the ones the round's state calls for. The page
      needs the statement of each, and the leaf of the last one on chain:
 
-     | State                                                                  | Records owed                               |
-     | ---------------------------------------------------------------------- | ------------------------------------------ |
-     | config, won or lost, expired included                                  | `created`, `ready`, `closed`               |
-     | config, canceled; or voided or refused, with a statement               | `created`, `ready`, `canceled`             |
-     | config, voided and settled off chain                                   | `created`, `ready`                         |
-     | config, voided or refused, with no statement and not settled off chain | none                                       |
-     | config, not ended                                                      | `created`, and `ready` once it has started |
-     | book, won or lost                                                      | `created`, `closed`                        |
-     | book, canceled, voided, or refused                                     | `created`, `canceled`                      |
-     | book, not ended                                                        | `created`                                  |
+     | State                                                                                                             | Records owed                               |
+     | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+     | config, won or lost, or expired before or after a move                                                            | `created`, `ready`, `closed`               |
+     | config, canceled; or voided or refused, with a statement                                                          | `created`, `ready`, `canceled`             |
+     | config, voided and settled off chain                                                                              | `created`, `ready`                         |
+     | config, voided or refused with no accepted start, or voided by staff, with no statement and not settled off chain | none                                       |
+     | config, not ended                                                                                                 | `created`, and `ready` once it has started |
+     | book, won or lost                                                                                                 | `created`, `closed`                        |
+     | book, canceled, voided, or refused                                                                                | `created`, `canceled`                      |
+     | book, not ended                                                                                                   | `created`                                  |
 
      A round that owes none is not checked, and the page words it as what the
-     engine says. A book round's commitment owes its records, so withheld ones
-     are late and then fail.
+     engine says. After an accepted start only staff can void a config round,
+     and it can do so before the opening statements are signed: the page cannot
+     tell that round from one whose records are withheld. Any other round with
+     an accepted start owes its records. So does a book round's commitment, and
+     withheld ones are late and then fail.
+
+     A config round that expired before its first move is served as `canceled`
+     with the close reason `expired`, no action, and no payout. Its `closed`
+     statement must have the expired flag, no last action, and the bet as its
+     payout, and a `canceled` one fails.
 
      `settledOffChain` belongs to a config round that staff voided (the void
      reasons `ROOT_LOST` and `STAFF_CANCELLED`) and that has no `canceled`

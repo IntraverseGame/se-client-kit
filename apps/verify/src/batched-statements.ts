@@ -13,14 +13,19 @@ import {
 import { compare } from "./check-result.ts";
 import type { Comparison } from "./fairness-checks.ts";
 import {
+  endsClosed,
   hx,
   isOff,
-  PLAYED_OUT,
+  neverStarted,
   type SeedFacts,
   type SeedPair,
   signerSet,
 } from "./player-seed-facts.ts";
-import { bookResultHash, expectedHashes } from "./record-codec.ts";
+import {
+  bookResultHash,
+  expectedHashes,
+  unplayedClose,
+} from "./record-codec.ts";
 import { RECORD_VERSION, recordLeaf, rootOfPath } from "./record-leaf.ts";
 import {
   type BatchHeadEvidence,
@@ -49,11 +54,11 @@ export const recordHashes = (
 };
 
 /**
- * Whether a round that was voided or refused may have no record at all. A book
- * round's commitment owes them, so a refused one is read as a voided one.
+ * Whether a voided or refused round may have no record: only staff can void a
+ * config round after its accepted start. A book round's commitment owes them.
  */
 const mayHaveNone = (f: SeedFacts): boolean =>
-  f.evidence.closure !== undefined && !f.isBook;
+  neverStarted(f) || (f.evidence.voidedByStaff === true && !f.isBook);
 
 /** The records the round's state calls for, in order; none for one with none. */
 export const owedRecords = (
@@ -64,7 +69,7 @@ export const owedRecords = (
   const opening: readonly RecordKind[] = f.isBook
     ? ["created"]
     : ["created", "ready"];
-  if (PLAYED_OUT.has(status)) return [...opening, "closed"];
+  if (endsClosed(f)) return [...opening, "closed"];
   if (isOff(f)) {
     if (settledOffChain === true) return opening;
     return records.statements.length === 0 && mayHaveNone(f)
@@ -147,7 +152,7 @@ const contradiction = (
   const { status, closure } = f.evidence;
   const wrong =
     (kind === "ready" && f.isBook) ||
-    (kind === "closed" && !PLAYED_OUT.has(status)) ||
+    (kind === "closed" && !endsClosed(f)) ||
     (kind === "canceled" && !isOff(f));
   if (wrong) {
     return [
@@ -162,9 +167,11 @@ const contradiction = (
   if (kind === "ready" && hash === undefined) {
     return [compare("records.seedHash", "present")];
   }
-  return kind === "closed" && configCloseOf(records) === undefined
+  if (kind !== "closed") return [];
+  const close = configCloseOf(records);
+  return close === undefined
     ? [compare("records.close", "present")]
-    : [];
+    : unplayedClose(f, close);
 };
 
 /** `settledOffChain` where the round's records cannot end at `ready`. */
