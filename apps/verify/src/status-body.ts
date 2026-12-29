@@ -18,6 +18,8 @@ const STATES = ["mismatch", "starting", "stale", "degraded", "ok"] as const;
 
 /** The document's `maxItems` of the listed mismatches. */
 export const MISMATCHES_LISTED_MAX = 50;
+/** The process reports `stale` itself above this lag. */
+const OK_LAG_MAX_SECONDS = 15 * 60;
 
 const DATE_TIME =
   /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:(\.\d{1,3})\d*)?(Z|[+-]\d{2}:\d{2})$/u;
@@ -95,13 +97,15 @@ const agrees = ({
   mismatches,
   coverage,
   lastSweep,
+  tail,
 }: VerifierStatus): boolean =>
   scopeAgrees(coverage) &&
   (state === "mismatch") === mismatches.count > 0 &&
   mismatches.rounds.length <= mismatches.count &&
-  coverage.roundsChecked <= coverage.roundsInScope &&
+  coverage.roundsChecked + coverage.roundsUnchecked <= coverage.roundsInScope &&
   (state !== "ok" ||
     (lastSweep.completedAt !== undefined &&
+      tail.lagSeconds <= OK_LAG_MAX_SECONDS &&
       (coverage.roundsChecked === 0 || coverage.scopeFrom !== undefined)));
 
 /** The status in `body`, or `undefined` when it does not validate. */
