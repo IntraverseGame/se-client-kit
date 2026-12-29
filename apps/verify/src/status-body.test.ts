@@ -79,6 +79,14 @@ describe("the verifier status body (V-43)", () => {
     expect(status?.coverage.scopeTo).toBeUndefined();
   });
 
+  it.each([
+    ["ok", 900],
+    ["stale", 901],
+  ])("reads %s at %i seconds behind", (state, lagSeconds) => {
+    const status = parseStatus(statusBody({ state, tail: { lagSeconds } }));
+    expect(status?.tail.lagSeconds).toBe(lagSeconds);
+  });
+
   it("reads a scope of one round, which starts where it ends", () => {
     const at = "2026-01-02T03:00:00Z";
     const status = parseStatus(
@@ -160,6 +168,14 @@ describe("the verifier status body (V-43)", () => {
     ["ok with an open mismatch", { ...mismatchBody(), state: "ok" }],
     ["stale with an open mismatch", { ...mismatchBody(), state: "stale" }],
     ["mismatch with a count of zero", statusBody({ state: "mismatch" })],
+    [
+      "ok more than 15 minutes behind",
+      statusBody({ tail: { completedAt: SWEPT_AT, lagSeconds: 901 } }),
+    ],
+    [
+      "more rounds checked and not checked than in scope",
+      statusBody({ coverage: coverageOf({ roundsUnchecked: 6 }) }),
+    ],
     [
       "more listed rounds than counted",
       mismatchBody(1, [mismatchOf(), mismatchOf()]),
