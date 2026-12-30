@@ -1895,36 +1895,36 @@
       "path": "src/vectors/verify/v1/steps-cancel.json",
       "source": "backend",
       "sourceName": "verify/v1/steps-cancel",
-      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
-      "sha256": "724cebfccdbacd0b3eb9e6b46c21841fed29e464d1266ecb83c9280cf2fed4b3"
+      "sourceCommit": "6f98e4fe2356961d2d71c13e6d00fc3bcd597aaa",
+      "sha256": "32d06ec4ed11dd1441c09f0f62f5b40b49bf5a2e4ae7b964bc6326b8184ce185"
     },
     {
       "path": "src/vectors/verify/v1/steps-cash-out.json",
       "source": "backend",
       "sourceName": "verify/v1/steps-cash-out",
-      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
-      "sha256": "dddf3e51b7e1c853a15bdb7527d8f4de0d631a596bdf934bd4f3b04263e86973"
+      "sourceCommit": "6f98e4fe2356961d2d71c13e6d00fc3bcd597aaa",
+      "sha256": "99b30dd7d72b58c7d1edd521f03934f648dc54a4ac697eb12e9de6c728f92d5e"
     },
     {
       "path": "src/vectors/verify/v1/steps-expired.json",
       "source": "backend",
       "sourceName": "verify/v1/steps-expired",
-      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
-      "sha256": "3914f2ef72c9b0a5a3366e085fdfdb650b428fe34bde1d250392426d00c85818"
+      "sourceCommit": "6f98e4fe2356961d2d71c13e6d00fc3bcd597aaa",
+      "sha256": "022adb3c524743342e13f65bf61cc1819a1138601411c9d5d4fff365fa5652c7"
     },
     {
       "path": "src/vectors/verify/v1/steps-full-depth-win.json",
       "source": "backend",
       "sourceName": "verify/v1/steps-full-depth-win",
-      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
-      "sha256": "c42fe616b82b9f9cf87efb20b7a75863be57e8d87b790c98c39f1109c7242d7e"
+      "sourceCommit": "6f98e4fe2356961d2d71c13e6d00fc3bcd597aaa",
+      "sha256": "64b0f208d966e8059428655cedbf49cdc60c18d86146e236b266a9e414f018ca"
     },
     {
       "path": "src/vectors/verify/v1/steps-loss.json",
       "source": "backend",
       "sourceName": "verify/v1/steps-loss",
-      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
-      "sha256": "521a236e960d24a6d5b0e071de066687540d75fc223dbea6aff02cf26da6f213"
+      "sourceCommit": "6f98e4fe2356961d2d71c13e6d00fc3bcd597aaa",
+      "sha256": "a5de7ad311d943f6ddcdb1367855a7da2a87501f2949e2e692d4325f622df9d8"
     }
   ]
 }

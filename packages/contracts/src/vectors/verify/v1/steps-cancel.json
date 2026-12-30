@@ -53,7 +53,7 @@
       "result": "not_applicable"
     },
     {
-      "detail": "the round has no on-chain record yet: on-chain anchoring is not live",
+      "detail": "this answer does not compare the round with its on-chain record",
       "name": "onchain_record",
       "result": "not_applicable"
     },
