@@ -1,5 +1,40 @@
 # @intraverse/se-client-shell
 
+## 0.6.0
+
+### Minor Changes
+
+- [#483](https://github.com/IntraverseGame/se-client-kit/pull/483) [`9ec8dd1`](https://github.com/IntraverseGame/se-client-kit/commit/9ec8dd188d272d8e91984ebd40a2fd66ac78af9a) Thanks [@mimshins](https://github.com/mimshins)! - The player sees a round one request sooner: a book round's result, and a steps
+  round's board, come from the start's answer, and the Snapshot is read in the
+  background.
+  
+  What a game developer needs to know. No message changed, and no game needs a new
+  build.
+  
+  - A steps game is no longer sent `starting` for the round it starts: its first
+    copy of the round is `active`.
+  - A book game's first copy of a round can be its result, with no `starting`
+    before it.
+  - For a game without `overlap`, a later copy that only repeats one already
+    given (same round, status, and step) is not sent.
+  - A book game that declares `reveal` without `overlap` behaves as before: the
+    result comes with the Snapshot read.
+  
+  The bridge gains an optional `onSent` and `sendSnapshot`'s `unlessRepeated`, and
+  the Wrapper records the local `se.play.press`, `se.play.game`, and
+  `se.play.bar` performance marks. Nothing is sent or stored.
+
+### Patch Changes
+
+- [#485](https://github.com/IntraverseGame/se-client-kit/pull/485) [`34ecd28`](https://github.com/IntraverseGame/se-client-kit/commit/34ecd281b2f6bd552dea3708a83eaad847e84e0c) Thanks [@mimshins](https://github.com/mimshins)! - `@noble/curves` 2.5.2 and `@noble/hashes` 2.5.1. Signatures and hashes are unchanged; hashing is faster and the Wrapper is about 7.6 KB larger (under 2 KB of it downloaded).
+
+- [#471](https://github.com/IntraverseGame/se-client-kit/pull/471) [`7006134`](https://github.com/IntraverseGame/se-client-kit/commit/700613474724bd217097e16adf3c9fb6a1736e9e) Thanks [@mimshins](https://github.com/mimshins)! - Rebuilt with tsdown 0.23.10: the published files differ in how some numbers are written and in the order and chunk names of type imports. No behavior change.
+- Updated dependencies [[`34ecd28`](https://github.com/IntraverseGame/se-client-kit/commit/34ecd281b2f6bd552dea3708a83eaad847e84e0c), [`3bc06b4`](https://github.com/IntraverseGame/se-client-kit/commit/3bc06b4e4c6979f137e5d6a3e816488aafdc754c), [`7006134`](https://github.com/IntraverseGame/se-client-kit/commit/700613474724bd217097e16adf3c9fb6a1736e9e), [`02f5426`](https://github.com/IntraverseGame/se-client-kit/commit/02f5426020cf1017539b96a1d757b970a7d31cd4), [`1c4c48b`](https://github.com/IntraverseGame/se-client-kit/commit/1c4c48b0e0a1796bf9e3f7edc810df5c6da271e9)]:
+  - @intraverse/se-client-signing@0.2.0
+  - @intraverse/se-client-contracts@0.5.0
+  - @intraverse/se-client-play-client@0.3.0
+  - @intraverse/se-client-snapshot@0.3.2
+
 ## 0.5.1
 
 ### Patch Changes

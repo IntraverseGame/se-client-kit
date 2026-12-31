@@ -1,5 +1,73 @@
 # @intraverse/se-client-wrapper
 
+## 0.6.0
+
+### Minor Changes
+
+- [#483](https://github.com/IntraverseGame/se-client-kit/pull/483) [`9ec8dd1`](https://github.com/IntraverseGame/se-client-kit/commit/9ec8dd188d272d8e91984ebd40a2fd66ac78af9a) Thanks [@mimshins](https://github.com/mimshins)! - The player sees a round one request sooner: a book round's result, and a steps
+  round's board, come from the start's answer, and the Snapshot is read in the
+  background.
+  
+  What a game developer needs to know. No message changed, and no game needs a new
+  build.
+  
+  - A steps game is no longer sent `starting` for the round it starts: its first
+    copy of the round is `active`.
+  - A book game's first copy of a round can be its result, with no `starting`
+    before it.
+  - For a game without `overlap`, a later copy that only repeats one already
+    given (same round, status, and step) is not sent.
+  - A book game that declares `reveal` without `overlap` behaves as before: the
+    result comes with the Snapshot read.
+  
+  The bridge gains an optional `onSent` and `sendSnapshot`'s `unlessRepeated`, and
+  the Wrapper records the local `se.play.press`, `se.play.game`, and
+  `se.play.bar` performance marks. Nothing is sent or stored.
+
+- [#455](https://github.com/IntraverseGame/se-client-kit/pull/455) [`6f192e6`](https://github.com/IntraverseGame/se-client-kit/commit/6f192e6497cb76ad57a05a24ded6664ec9ad613e) Thanks [@prhdm](https://github.com/prhdm)! - The verify page gains a verifier status page at `/verify/status`: what a process that SuperEngine runs, and that keeps recomputing settled rounds from public data, last reported, read from `GET /verify/v1/status` about every 30 seconds while the page is visible. It is SuperEngine's own report, shown as information and never with the round page's green "matches" look: to check a round without trusting it, open the round's page. A zero is a clean result only while that process reports `ok`; an error or an unreadable answer is "Status unavailable". The two pages link to each other. A host that rewrites `/verify/rounds/*` to `/verify/index.html` must rewrite `/verify/status` the same way, before this version is deployed: every round page links to it. Until the API serves the route, the page says "Status unavailable".
+
+- [#464](https://github.com/IntraverseGame/se-client-kit/pull/464) [`02f5426`](https://github.com/IntraverseGame/se-client-kit/commit/02f5426020cf1017539b96a1d757b970a7d31cd4) Thanks [@prhdm](https://github.com/prhdm)! - The verify page checks a round whose record the engine wrote in a signed batch.
+  Check 20 still reads the round from its registry first. When the registry holds
+  none and the evidence says `batched`, the page checks the engine's signed
+  statement of the record, its path to the batch's root, and the signed batch
+  head, then reads the root from the `RecordRootRegistry` contract and, for a
+  config round, the registered terms. A pass needs the root on chain; a served
+  statement alone never passes. A declared delay is shown and changes no result.
+  
+  Check 20 no longer fails a config round that never started: such a round has no
+  record. It fails a book round served as `canceled`: a book round has no cancel.
+  
+  The verify page's configuration gains the optional `recordRootRegistry`, the
+  contract's address. Without it a batched record is "not checked". Set it only in
+  the verifier's document: the Wrapper refuses it as an unknown field. The page
+  and the status page accept the new fields `playerSeed.records`,
+  `recordIncident`, and `incidents`.
+  
+  The deploy order of batched records: the server deploys first, with batched
+  records off; then the kit; then batched records are turned on.
+  
+  `@intraverse/se-client-signing` gains `hashRecordStatement`, `hashBatchHead`,
+  `recoverRecordStatement`, and `recoverBatchHead`, with the types
+  `RecordStatement` and `BatchHead`.
+  
+  `@intraverse/se-client-contracts` has the verify API document with a batched
+  round's `playerSeed.records`, `recordIncident`, and the verifier status route,
+  and its types. `VERIFY_ROUTES` of
+  `@intraverse/se-client-play-client` names that route, `getVerifierStatus`.
+
+- [#474](https://github.com/IntraverseGame/se-client-kit/pull/474) [`1c4c48b`](https://github.com/IntraverseGame/se-client-kit/commit/1c4c48b0e0a1796bf9e3f7edc810df5c6da271e9) Thanks [@prhdm](https://github.com/prhdm)! - The verifier status page shows when the report was made, from the new field
+  `asOf`. A report more than 15 minutes old by the reader's clock is "out of
+  date", not a clean result.
+  
+  `@intraverse/se-client-contracts` has the verify API document that defines
+  `asOf` and states the whole check of a `RecordProof`.
+
+### Patch Changes
+
+- [#485](https://github.com/IntraverseGame/se-client-kit/pull/485) [`34ecd28`](https://github.com/IntraverseGame/se-client-kit/commit/34ecd281b2f6bd552dea3708a83eaad847e84e0c) Thanks [@mimshins](https://github.com/mimshins)! - `@noble/curves` 2.5.2 and `@noble/hashes` 2.5.1. Signatures and hashes are unchanged; hashing is faster and the Wrapper is about 7.6 KB larger (under 2 KB of it downloaded).
+- Updated dependencies [[`34ecd28`](https://github.com/IntraverseGame/se-client-kit/commit/34ecd281b2f6bd552dea3708a83eaad847e84e0c), [`9ec8dd1`](https://github.com/IntraverseGame/se-client-kit/commit/9ec8dd188d272d8e91984ebd40a2fd66ac78af9a), [`7006134`](https://github.com/IntraverseGame/se-client-kit/commit/700613474724bd217097e16adf3c9fb6a1736e9e)]:
+  - @intraverse/se-client-shell@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
