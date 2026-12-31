@@ -23,23 +23,25 @@ the attack surface a player cannot see. The rules:
   (`.pnpmfile.cjs`) and one TypeScript: the generator of the Play API document's
   types is `openapi-typescript` 6.7.6, the last major without a TypeScript
   compiler-API dependency, since 7.x needs TypeScript 5's
-  ([ADR-004](../../decisions/ADR-004-openapi-typescript-6.md)). One override
-  exists (`overrides` in `pnpm-workspace.yaml`, checked by `check:deps` like any
-  other): the `undici` of `openapi-typescript` 6.7.6, which it declares as
-  `^5.28.4`, is held at exactly 6.29.1, outside that range, because every 5.x
-  release has published advisories (6.29.1 fixes four advisories that affect
-  6.29.0; it passes the release age and the trust policy with no exception). The
-  selector is scoped (`openapi-typescript>undici`), so every other package keeps
-  the `undici` it declares (`jsdom` its 8.x); it goes when the generator no
-  longer pulls `undici` or declares a range without them (ADR-004). Dependabot's
-  `cooldown` is 7 days to match, for the `npm` and the `github-actions`
-  ecosystems. The release age has no exception. One exception to the trust
-  policy exists, scoped to one exact version and listed with its reason in
-  `pnpm-workspace.yaml`; the policy itself is unchanged:
-  `trustPolicyExclude: [chokidar@4.0.3]`, an exception to `no-downgrade`: wireit
-  0.15.0 needs `chokidar` `^4.0.3`, and 4.0.2 and 4.0.3 were published without
-  provenance by the same maintainer who published 4.0.0 and 4.0.1 with it. The
-  entry goes when wireit moves off `chokidar` 4.
+  ([ADR-004](../../decisions/ADR-004-openapi-typescript-6.md)). Two overrides
+  exist (`overrides` in `pnpm-workspace.yaml`, checked by `check:deps` like any
+  other). The first: the `undici` of `openapi-typescript` 6.7.6, which it
+  declares as `^5.28.4`, is held at exactly 6.29.1, outside that range, because
+  every 5.x release has published advisories (6.29.1 fixes four advisories that
+  affect 6.29.0; it passes the release age and the trust policy with no
+  exception). The selector is scoped (`openapi-typescript>undici`), so every
+  other package keeps the `undici` it declares (`jsdom` its 8.x); it goes when
+  the generator no longer pulls `undici` or declares a range without them
+  (ADR-004). The second: the `ws` of `miniflare` (inside `wrangler`), which pins
+  a version with high-severity advisories, is held at exactly 8.23.4; it goes
+  when `miniflare` pins a patched version. Dependabot's `cooldown` is 7 days to
+  match, for the `npm` and the `github-actions` ecosystems. The release age has
+  no exception. One exception to the trust policy exists, scoped to one exact
+  version and listed with its reason in `pnpm-workspace.yaml`; the policy itself
+  is unchanged: `trustPolicyExclude: [chokidar@4.0.3]`, an exception to
+  `no-downgrade`: wireit 0.15.0 needs `chokidar` `^4.0.3`, and 4.0.2 and 4.0.3
+  were published without provenance by the same maintainer who published 4.0.0
+  and 4.0.1 with it. The entry goes when wireit moves off `chokidar` 4.
 - **Git hooks.** The repository has one git hook, `.githooks/commit-msg`, which
   refuses AI attribution in a commit message
   ([testing and CI](./testing-and-ci.md), The commit-msg hook). It runs on a
