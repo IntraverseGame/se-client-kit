@@ -369,7 +369,7 @@
     "vite": "8.4.4",
     "vitest": "5.1.2",
     "wireit": "0.15.0",
-    "wrangler": "4.172.1"
+    "wrangler": "4.177.0"
   },
   "engines": {
     "node": ">=24.20.0"
