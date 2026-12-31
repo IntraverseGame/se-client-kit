@@ -60,10 +60,10 @@ describe("the open session", () => {
       outOfSync: false,
       cashOutOffered: false,
     });
-    // The round is not active yet: nothing to cash out.
+    // The board is open, but no pick has survived: nothing to cash out.
     expect(await session.cashOut()).toEqual({
       kind: "refused",
-      reason: "not_active",
+      reason: "not_legal",
     });
   });
 

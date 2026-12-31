@@ -36,6 +36,20 @@ describe("acceptSnapshot (W-29)", () => {
     ).toBe(state);
   });
 
+  it("opens the shown starting board at the same version but does not close it again", () => {
+    const starting = withFields(snapshotVector("coinflip-starting"), {
+      version: active.version,
+      roundId: String(active.roundId),
+    });
+    const waiting = acceptSnapshot(initialState, starting);
+    const opened = acceptSnapshot(waiting, active);
+    expect(opened.snapshot).toBe(active);
+    expect(acceptSnapshot(opened, starting)).toBe(opened);
+    expect(
+      acceptSnapshot(waiting, { ...active, version: active.version - 1 }),
+    ).toBe(waiting);
+  });
+
   it("clears the connection problem on any answer, also a stale one", () => {
     const offline = acceptRead(acceptSnapshot(withRound(), won), {
       kind: "network",

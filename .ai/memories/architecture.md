@@ -159,6 +159,15 @@ them and holds only boundaries and traps. Flag any divergence from it.
   checked by the earlier round only and reaches the UI only when it shows that
   round over. An earlier round that fails after the next is current reaches the
   Wrapper through `onRoundFailed`.
+- From a start's answer (W-86): a book result goes to the game and the bar (not
+  for a game with `reveal` and no `overlap`: the read gives it, as
+  `session-reads.ts`'s `waits` says), and a steps board opens `active` at step 0
+  on the `starting` copy's `version` (`seeded-open.ts`), read in the background
+  until a read is taken.
+- A higher `version` can carry an older state, so `seeded-take.ts`'s `behind`
+  also keeps: not over after over, `starting` after play, a lower `step`, and
+  the same step while a move is being sent. The bridge leaves out copies that
+  only repeat (`bridge-rules.ts`'s `repeated`).
 - A response can carry a lower `version` than the one last shown; the Wrapper
   drops it (W-29). Where no poll runs (an action's answer to an `active` round,
   a start's answer from an ended round), the Wrapper re-reads

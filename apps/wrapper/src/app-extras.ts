@@ -20,6 +20,7 @@ import {
 export { createHelloWait, helloWait } from "./game-controller.ts";
 
 import { type GrantsPort, createFreeBets } from "./free-bets.ts";
+import { markBar, markPress } from "./play-marks.ts";
 import { createGameSound, type GameSound } from "./play-settings.ts";
 import type { Timers } from "./timers.ts";
 import type {
@@ -198,6 +199,7 @@ export const createAppExtras = (
       return true;
     },
     press: (timers, start, bet, grantId, count = 1): void => {
+      markPress();
       stopBurst();
       clearPending = handle => {
         timers.clearTimeout(handle);
@@ -256,6 +258,7 @@ export const createAppExtras = (
       // allows).
       rule = autoplayPolicyOf(state.snapshot);
       freeBets.follow(state);
+      markBar(state.snapshot);
       const shown = state.snapshot?.roundId;
       const last = state.endedRound?.roundId;
       const next =

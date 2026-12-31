@@ -7,7 +7,7 @@
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
-import { givenToGame } from "./game-hold.ts";
+import { gameSnapshotOf, givenToGame } from "./game-hold.ts";
 import {
   beforeOf,
   type Before,
@@ -82,6 +82,11 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
   // The latest validated Snapshot the round guard saw, of any round.
   let shown: ValidSnapshotV2 | undefined;
 
+  // A game that declared `reveal` is given a book round's result by the read,
+  // never by the start's answer: its bar and next bet wait for that read.
+  const waits = (flow: SessionRound | undefined): boolean =>
+    host.reveals() && flow?.result() !== undefined;
+
   // Shows a Snapshot to the round guard, and to the game unless W-38's hold
   // keeps it (the hand-off that made the round `ready` is the release). With
   // overlap, a read of a held round releases what is due whether or not a
@@ -91,7 +96,16 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     const routed = host.overlap?.routed(snapshot) === true;
     const bridge = host.bridge();
     if (bridge !== undefined && !routed && givenToGame(snapshot, current())) {
-      bridge.sendSnapshot(snapshot);
+      const flow = current();
+      // Before its `hello`, a game has not said whether it declared `reveal`.
+      const asRead = waits(flow) || bridge.state() === "awaiting-hello";
+      bridge.sendSnapshot(
+        asRead ? snapshot : gameSnapshotOf(snapshot, flow, host.overlap),
+        !asRead &&
+          flow?.roundId === snapshot.roundId &&
+          host.overlap?.on() !== true &&
+          flow?.repeats(),
+      );
     }
     return snapshot;
   };
@@ -116,14 +130,12 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     // this read was observed, and its hold decides.
     const now = current();
     if (now === undefined) return show(snapshot);
-    if (
-      now === flow &&
-      isOfRound(snapshot, now.roundId) &&
-      now.latest().version > snapshot.version
-    ) {
-      return show(now.latest());
-    }
-    return show(snapshot);
+    // A read the round did not take, or has moved past: its latest is shown.
+    return show(
+      now === flow && isOfRound(snapshot, now.roundId)
+        ? now.latest()
+        : snapshot,
+    );
   };
 
   const see = async (
@@ -175,6 +187,10 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     answer: outcome => {
       if (forUi(outcome) === outcome) host.answer(outcome);
     },
+    tell: flow => {
+      const snapshot = waits(flow) ? flow.latest() : show(flow.latest());
+      host.answer(forUi(Object.freeze({ kind: "snapshot", snapshot })));
+    },
   });
 
   const settle = (flow: SessionRound, before: Before): SessionRead => {
@@ -189,9 +205,15 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     // got: the UI drops it for its lower `version` and reads again (W-35), and
     // the game's bridge ignores it; the round did not read it in.
     // Only this action's own stale answer: one left from before it is not.
+    // One behind by the round, not by `version`, is not given: the UI would
+    // take it.
     const stale = flow.staleRead();
     const answer =
-      stale !== undefined && stale !== before.stale ? stale : flow.latest();
+      stale !== undefined &&
+      stale !== before.stale &&
+      stale.version < flow.latest().version
+        ? stale
+        : flow.latest();
     return forUi(Object.freeze({ kind: "snapshot", snapshot: show(answer) }));
   };
 
@@ -209,7 +231,9 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     const flow = current();
     const latest = flow?.latest() ?? reader.latest();
     return latest !== undefined && givenToGame(latest, flow)
-      ? latest
+      ? waits(flow)
+        ? latest
+        : gameSnapshotOf(latest, flow, host.overlap)
       : undefined;
   };
 

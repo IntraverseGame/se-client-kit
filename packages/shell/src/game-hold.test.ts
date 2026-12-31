@@ -23,11 +23,13 @@ const standIn = (
 ): SessionRound =>
   ({
     roundId: snapshot("active").roundId,
+    repeats: () => false,
     verdict: () =>
       verdict === "failed"
         ? { state: "failed", shown: "verification-failed" }
         : { state: verdict },
     phase: () => phase,
+    result: () => NONE.value,
     latest: () => snapshot("active"),
     staleRead: () => NONE.value,
     lastError: () => NONE.value,
@@ -58,16 +60,18 @@ describe("the hold's rule, givenToGame (T-26)", () => {
     expect(givenToGame(other, standIn("ready"))).toBe(false);
   });
 
-  it.each([
-    "idle",
-    "starting",
-    "resolving",
-    "won",
-    "lost",
-    "canceled",
-  ] as const)("gives a %s Snapshot whatever the verdict", status => {
-    expect(givenToGame(snapshot(status), standIn("checking"))).toBe(true);
-    expect(givenToGame(snapshot(status), NONE.value)).toBe(true);
+  it.each(["idle", "resolving", "won", "lost", "canceled"] as const)(
+    "gives a %s Snapshot whatever the verdict",
+    status => {
+      expect(givenToGame(snapshot(status), standIn("checking"))).toBe(true);
+      expect(givenToGame(snapshot(status), NONE.value)).toBe(true);
+    },
+  );
+
+  it("skips the held steps round's `starting`, and gives one of no held round", () => {
+    const starting = snapshot("starting");
+    expect(givenToGame(starting, standIn("checking"))).toBe(false);
+    expect(givenToGame(starting, NONE.value)).toBe(true);
   });
 
   it("show holds a checking round's active Snapshot from the bridge, and gives it once ready", async () => {
@@ -76,6 +80,7 @@ describe("the hold's rule, givenToGame (T-26)", () => {
       sendSnapshot: (given: ValidSnapshotV2) => {
         sent.push(given);
       },
+      state: () => "ready",
       // The session's first validated Snapshot (W-100's `rounds`).
       presented: () => {},
     } as unknown as ControllerBridge;
@@ -87,6 +92,7 @@ describe("the hold's rule, givenToGame (T-26)", () => {
       } as SnapshotReader,
       current: () => flow,
       bridge: () => bridge,
+      reveals: () => false,
       ended: () => false,
       onChange: () => {},
       clock: { setTimeout: () => 0 },
@@ -109,6 +115,7 @@ describe("the hold's rule, givenToGame (T-26)", () => {
       current: () => NONE.value,
       overlap: {
         of: () => NONE.value,
+        on: () => false,
         routed: (given: ValidSnapshotV2) => {
           routed.push(given);
           return true;
@@ -119,6 +126,7 @@ describe("the hold's rule, givenToGame (T-26)", () => {
         heldBack: () => NONE.value,
       },
       bridge: () => NONE.value,
+      reveals: () => false,
       ended: () => false,
       onChange: () => {},
       clock: { setTimeout: () => 0 },

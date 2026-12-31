@@ -137,6 +137,8 @@ export const createRoundDelivery = (
 
   const refresh = async (): Promise<void> => {
     const result = await getSnapshot(transport, { authorization });
+    // A read that worked: an earlier read's failure is over.
+    lastError = undefined;
     await observeBody(result.body);
   };
 

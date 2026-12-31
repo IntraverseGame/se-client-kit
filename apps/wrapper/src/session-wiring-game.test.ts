@@ -86,6 +86,7 @@ describe("the game iframe (W-37, W-38)", () => {
         "onCopy",
         "onIncompatible",
         "onReveal",
+        "onSent",
         "onSoundRequest",
         "playSettings",
         "soundEnabled",

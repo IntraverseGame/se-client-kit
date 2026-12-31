@@ -50,11 +50,17 @@ test.describe("T-20: a Snapshot dropped for a lower version", () => {
     await toPlay(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.active);
     await recordHeadings(page);
+    // The board opened from the start's answer: the shell's own reads (the
+    // session's first, then two of the round) end before the count begins.
+    await advanceUntil(page, () =>
+      Promise.resolve(servedFor(fakePlayApi, "getSnapshot").length === 3),
+    );
     const readsBefore = servedFor(fakePlayApi, "getSnapshot").length;
     const active = engine.version();
     fakePlayApi.answer("continueRound", {
       kind: "snapshot-document",
-      document: seededDocument(round, "resolving", active - 1),
+      // Lower than both the board from the start's answer and the read after it.
+      document: seededDocument(round, "resolving", active - 2),
       expect: actionCheck(round),
     });
     fakePlayApi.answer("getSnapshot", {

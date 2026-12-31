@@ -35,7 +35,10 @@ capability mechanism and the fallback);
    round's latest copy follows. These promises hold from the `hello` that
    declared `overlap` for the life of the page, whatever the game sends after
    it: the Wrapper counts only the first valid `hello` (W-38), so a later plain
-   `hello` changes nothing on the Wrapper's side.
+   `hello` changes nothing on the Wrapper's side. A game that does not declare
+   `overlap` makes no such promise, so the Wrapper does not send it a later copy
+   that only confirms what a start's answer gave: the same round, status, and
+   step (W-86).
 3. A game whose accepted `hello` declares `overlap` receives a Wrapper message:
    `{ schema: "se.controller/1", type: "rounds", depth }` (exactly these
    fields). `depth` is an integer, at least 1: the most rounds the page keeps in

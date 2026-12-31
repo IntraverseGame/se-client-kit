@@ -121,7 +121,7 @@ export const createSeededRound = (
     if (options.admit?.(snapshot) === false) return;
     if (snapshot.status === "idle" || snapshot.roundId !== c.roundId) return;
     c.newest = Math.max(c.newest, snapshot.version);
-    if (!readIn(c, snapshot)) {
+    if (!readIn(c, snapshot, delivery.busy())) {
       stale = snapshot;
       return;
     }
@@ -181,6 +181,9 @@ export const createSeededRound = (
     latest: (): ValidSnapshotV2 => c.latest,
     over: () => over(c),
     result: () => c.result,
+    unread: () => c.board === "unread",
+    // A copy that only confirms what the start's answer gave (W-86).
+    repeats: (): boolean => c.result !== undefined || c.board !== undefined,
     lastError: delivery.lastError,
     unconfirmed: channel.unconfirmed,
     pending: () => pendingOf(c.signer),

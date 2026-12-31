@@ -58,6 +58,7 @@ export const createPlaySession = (
     current,
     overlap,
     bridge: () => mounting.bridge(),
+    reveals: () => mounting.reveals(),
     ended,
     // The Snapshot that changes the session closes the game's bridge: nothing
     // more is forwarded to the game (W-53).

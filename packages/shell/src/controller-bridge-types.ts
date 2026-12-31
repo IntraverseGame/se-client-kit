@@ -53,6 +53,8 @@ export type ControllerBridgeOptions = RevealOptions & {
   readonly onIncompatible: () => void;
   /** Each Snapshot given (not stale): whether its copy was built (W-38, W-55). */
   readonly onCopy?: (copied: boolean) => void;
+  /** A `snapshot` message was posted to the game: the Snapshot it copies. */
+  readonly onSent?: (snapshot: ValidSnapshotV2) => void;
   /**
    * Once, after a compatible `hello`, with its capabilities (RFC-005) and what
    * else it asked for: the controller it named and its offer of several rounds
@@ -111,7 +113,11 @@ export type ControllerBridge = {
    * latest is kept and it is sent when the `hello` arrives. A `playback` copy
    * that fails closed is neither kept nor sent (`onCopy`).
    */
-  readonly sendSnapshot: (snapshot: ValidSnapshotV2) => void;
+  readonly sendSnapshot: (
+    snapshot: ValidSnapshotV2,
+    /** Not sent when it repeats the last copy's round, status, and step. */
+    unlessRepeated?: boolean,
+  ) => void;
   readonly state: () => ControllerBridgeState;
   /**
    * A new band: `layout` to a game that declared `inset`

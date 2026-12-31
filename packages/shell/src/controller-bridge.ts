@@ -23,6 +23,7 @@ import {
   gameCopyOf,
   type HeldCopy,
   preCheck,
+  repeated,
 } from "./bridge-rules.ts";
 import type {
   ControllerBridge,
@@ -83,6 +84,7 @@ export const createControllerBridge = (
     pick,
     onIncompatible,
     onCopy,
+    onSent,
     onCapabilities,
     insetBottom,
     playSettings,
@@ -97,6 +99,7 @@ export const createControllerBridge = (
   let declared: readonly HelloMessage["presentations"][number][] = [];
   let inFlight = false;
   let soundCapable = false;
+  let overlapping = false;
   const reveal = createRevealFollower(options);
 
   const post = (message: WrapperMessage): void => {
@@ -130,6 +133,7 @@ export const createControllerBridge = (
         snapshot: copy,
       }),
     );
+    onSent?.(snapshot);
     rounds.presented();
     reveal.sent(snapshot);
   };
@@ -183,7 +187,8 @@ export const createControllerBridge = (
     if (state !== "ready") return;
     const capabilities = hello.capabilities ?? [];
     reveal.accepted(capabilities, sent);
-    if (capabilities.includes("overlap")) versions.perRound();
+    overlapping = capabilities.includes("overlap");
+    if (overlapping) versions.perRound();
     onCapabilities?.(capabilities, {
       ...(hello.controller === undefined
         ? {}
@@ -239,9 +244,15 @@ export const createControllerBridge = (
   const unsubscribe = options.listen(onMessage);
 
   const bridge: ControllerBridge = Object.freeze({
-    sendSnapshot: (snapshot: ValidSnapshotV2): void => {
+    sendSnapshot: (
+      snapshot: ValidSnapshotV2,
+      unlessRepeated?: boolean,
+    ): void => {
       if (state === "closed" || state === "incompatible") return;
       if (!versions.admit(snapshot)) return;
+      if (repeated(sent, snapshot, unlessRepeated === true, overlapping)) {
+        return;
+      }
       const copy = gameCopyOf(snapshot);
       onCopy?.(copy !== undefined);
       // A copy that failed closed is not forwarded: the game keeps the last

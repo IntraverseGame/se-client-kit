@@ -148,6 +148,16 @@ export type SessionRound = {
   readonly over: () => boolean;
   /** A book round's result from its start's answer (W-86), if any. */
   readonly result: () => AnswerResult | undefined;
+  /**
+   * A config round's board was opened from its start's answer and no read of
+   * the round has landed yet (W-86).
+   */
+  readonly unread: () => boolean;
+  /**
+   * A later copy of the same status and step tells the game nothing new: the
+   * start's answer gave the result, or the board (W-86).
+   */
+  readonly repeats: () => boolean;
   /** The last failure of a call the round made, for the error state (W-42). */
   readonly lastError: () => Error | undefined;
   /** The move or cash-out whose one W-16 resend was lost too (W-16). */

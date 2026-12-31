@@ -174,30 +174,53 @@ test.describe("T-67: a commitment that fails its check", () => {
 });
 
 test.describe("T-67: a wrong reveal", () => {
-  for (const reveal of ["wrong-secret", "wrong-seed-hash"] as const) {
-    test(`puts the round in the failed state (${reveal}), and takes no more bets`, async ({
+  test("puts the round in the failed state (wrong-secret), and takes no more bets", async ({
+    page,
+    fakePlayApi,
+    engine,
+    round,
+  }) => {
+    engine.revealAs("wrong-secret");
+    await toPlay(page, fakePlayApi);
+    await callTails(page);
+    await advanceUntil(
       page,
-      fakePlayApi,
-      engine,
-      round,
-    }) => {
-      engine.revealAs(reveal);
-      await toPlay(page, fakePlayApi);
-      await callTails(page);
-      await advanceUntil(
-        page,
-        async () => (await page.getByText(FAILED).count()) > 0,
-      );
-      expect(
-        await page.getByRole("button", { name: TEXT.placeBet }).count(),
-      ).toBe(0);
-      expect(engine.bets()).toHaveLength(1);
-      expect(await storageKeys(page)).toContain(
-        `se.evidence.v1.${round.roundId}`,
-      );
-      await auditAccessibility(page);
-    });
-  }
+      async () => (await page.getByText(FAILED).count()) > 0,
+    );
+    expect(
+      await page.getByRole("button", { name: TEXT.placeBet }).count(),
+    ).toBe(0);
+    expect(engine.bets()).toHaveLength(1);
+    expect(await storageKeys(page)).toContain(
+      `se.evidence.v1.${round.roundId}`,
+    );
+    await auditAccessibility(page);
+  });
+
+  // The board opens on the start answer's `seedHash`, so a Snapshot with
+  // another fails the round at the first read, before any move.
+  test("puts the round in the failed state (wrong-seed-hash) before a move, and takes no more bets", async ({
+    page,
+    fakePlayApi,
+    engine,
+    round,
+  }) => {
+    engine.revealAs("wrong-seed-hash");
+    await launchAndStart(page, fakePlayApi);
+    await advanceUntil(
+      page,
+      async () => (await page.getByText(FAILED).count()) > 0,
+    );
+    expect(
+      await page.getByRole("button", { name: TEXT.placeBet }).count(),
+    ).toBe(0);
+    expect(engine.bets()).toHaveLength(1);
+    expect(servedFor(fakePlayApi, "continueRound")).toEqual([]);
+    expect(await storageKeys(page)).toContain(
+      `se.evidence.v1.${round.roundId}`,
+    );
+    await auditAccessibility(page);
+  });
 });
 
 test.describe("T-67: a reload mid-round", () => {

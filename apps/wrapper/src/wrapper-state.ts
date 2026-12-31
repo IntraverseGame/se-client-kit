@@ -20,7 +20,7 @@ import {
   failureOf,
   gameCopied,
   leaveEndedRound,
-  newlyEarly,
+  newlyFromAnswer,
   withoutAnswers,
   withoutEarlierRound,
 } from "./state-transitions.ts";
@@ -174,10 +174,10 @@ const withCheck = (
 /**
  * Accepts a validated Snapshot, or ignores it when its `version` is lower than
  * the last accepted one, or equal to it (W-29), unless it newly carries the
- * shell's early result of the shown round (W-86); the shell's checks of the
- * round, which may have decided since, are applied either way. A round that
- * ended is kept as `endedRound` and stays until the player starts another round
- * (W-40).
+ * shell's early result of the shown round, or opens the `starting` round's
+ * board (W-86); the shell's checks of the round, which may have decided since,
+ * are applied either way. A round that ended is kept as `endedRound` and stays
+ * until the player starts another round (W-40).
  */
 export const acceptSnapshot = (
   state: WrapperState,
@@ -190,7 +190,7 @@ export const acceptSnapshot = (
   if (
     state.snapshot !== undefined &&
     snapshot.version <= state.snapshot.version &&
-    !newlyEarly(state, snapshot, check)
+    !newlyFromAnswer(state, snapshot, check)
   ) {
     const kept =
       check !== undefined && snapshot.roundId === state.snapshot.roundId

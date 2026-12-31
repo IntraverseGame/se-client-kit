@@ -12,6 +12,8 @@ import type { SessionRead } from "./session-types.ts";
 import type { SnapshotReader } from "./snapshot-read.ts";
 
 export type SessionReadsHost = {
+  /** Whether the mounted game declared `reveal`. */
+  readonly reveals: () => boolean;
   readonly reader: SnapshotReader;
   /** Called once, when a Snapshot changes the session (W-53). */
   readonly onChange: () => void;
@@ -24,7 +26,10 @@ export type SessionReadsHost = {
    * and the copy the UI is shown of a held round's ended Snapshot before its
    * release (`heldBack`). Without it, the session's round alone is held.
    */
-  readonly overlap?: Pick<Overlap, "of" | "routed" | "round" | "heldBack">;
+  readonly overlap?: Pick<
+    Overlap,
+    "of" | "on" | "routed" | "round" | "heldBack"
+  >;
   /** The game's bridge, once mounted. */
   readonly bridge: () => ControllerBridge | undefined;
   readonly ended: () => boolean;

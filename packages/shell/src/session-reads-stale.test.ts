@@ -36,6 +36,7 @@ const reads = (flow: SessionRound) =>
     } as SnapshotReader,
     current: () => flow,
     bridge: () => NONE.value,
+    reveals: () => false,
     ended: () => false,
     onChange: () => {},
     clock: { setTimeout: () => 0 },
