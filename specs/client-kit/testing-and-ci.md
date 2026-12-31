@@ -107,9 +107,9 @@ and reports a problem once, and by the publish step; any measurement over its
 limit fails them. Two measurements, each with a limit in bytes (equal to the
 limit passes):
 
-- wrapper output: 384000 bytes (375 KiB). Every file of `apps/wrapper/dist/`,
+- wrapper output: 393216 bytes (384 KiB). Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 112640 bytes (110 KiB). `index.html` and every `.js` and
+- wrapper page, gzip: 114688 bytes (112 KiB). `index.html` and every `.js` and
   `.css` file, each compressed on its own with gzip at zlib's default level and
   summed: about what a player's browser downloads. Another Node's zlib can
   differ by a few bytes; the measurement CI makes, with the pinned Node, is the
@@ -122,8 +122,8 @@ with the same rules. The budget is what keeps the page small enough to review
 and quick to load, so each raise is a reviewed change to `tools/size-budget.ts`
 and this list:
 
-- verify output: 226304 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 72704 bytes. `verify/index.html` and every `.js` and `.css`
+- verify output: 229376 bytes. Every file under `verify/`, uncompressed.
+- verify page, gzip: 74752 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 

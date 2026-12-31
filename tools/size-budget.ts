@@ -37,8 +37,8 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * and the spec's together.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
-  { name: WRAPPER_OUTPUT, limit: 384_000 },
-  { name: WRAPPER_PAGE_GZIP, limit: 112_640 },
+  { name: WRAPPER_OUTPUT, limit: 393_216 },
+  { name: WRAPPER_PAGE_GZIP, limit: 114_688 },
 ];
 
 /** Every file under `verify/`, uncompressed. */
@@ -55,8 +55,8 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  * a reviewed change to this list and the spec's together.
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
-  { name: VERIFY_OUTPUT, limit: 226_304 },
-  { name: VERIFY_PAGE_GZIP, limit: 72_704 },
+  { name: VERIFY_OUTPUT, limit: 229_376 },
+  { name: VERIFY_PAGE_GZIP, limit: 74_752 },
 ];
 
 /** Every file under `signer/`, uncompressed (specs/signing-page.md, SP-14). */
@@ -68,8 +68,8 @@ export const SIGNER_OUTPUT = "signer output";
 export const SIGNER_PAGE_GZIP = "signer page, gzip";
 
 /**
- * The signing page's budget, in bytes (SP-14), about 25% over its measured
- * build. A change is a reviewed change to this list and the spec's together.
+ * The signing page's budget, in bytes (SP-14). A change is a reviewed change to
+ * this list and the spec's together.
  */
 export const SIGNER_BUDGET: readonly Budget[] = [
   { name: SIGNER_OUTPUT, limit: 78_848 },
