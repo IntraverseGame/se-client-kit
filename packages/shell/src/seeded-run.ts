@@ -13,6 +13,7 @@ import {
   stored,
 } from "./seeded-core.ts";
 import { deliverStart } from "./seeded-delivery.ts";
+import { openFromAnswer } from "./seeded-open.ts";
 import { answerResultOf } from "./seeded-result.ts";
 import { expectedReceipt, takeReceipt } from "./seeded-take.ts";
 
@@ -25,7 +26,10 @@ export type RunDeps = {
   readonly refresh: () => Promise<void>;
   /** A start that could not be signed: nothing goes, the round stays unsigned. */
   readonly stopped: (error: Error) => void;
-  /** The result came from the start's answer (W-86). */
+  /**
+   * The start's answer gave the result, or a config round's open board (W-86):
+   * the Snapshot is read in the background.
+   */
   readonly resulted: () => void;
   /** A round of the page failed a check: this round is given up, unsigned. */
   readonly gaveUp: () => void;
@@ -114,6 +118,12 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
         : undefined;
     if (result !== undefined) {
       c.result = result;
+      deps.resulted();
+      return;
+    }
+    if (options.ended()) return;
+    // Config: the answer's `seedHash` opens the board at once (W-86).
+    if (openFromAnswer(c, delivered.answer)) {
       deps.resulted();
       return;
     }

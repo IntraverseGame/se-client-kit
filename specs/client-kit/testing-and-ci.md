@@ -107,9 +107,9 @@ and reports a problem once, and by the publish step; any measurement over its
 limit fails them. Two measurements, each with a limit in bytes (equal to the
 limit passes):
 
-- wrapper output: 380928 bytes (372 KiB). Every file of `apps/wrapper/dist/`,
+- wrapper output: 384000 bytes (375 KiB). Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 111616 bytes (109 KiB). `index.html` and every `.js` and
+- wrapper page, gzip: 112640 bytes (110 KiB). `index.html` and every `.js` and
   `.css` file, each compressed on its own with gzip at zlib's default level and
   summed: about what a player's browser downloads. Another Node's zlib can
   differ by a few bytes; the measurement CI makes, with the pinned Node, is the

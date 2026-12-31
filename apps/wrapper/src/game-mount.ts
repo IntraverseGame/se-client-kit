@@ -8,6 +8,7 @@ import type { PlaySession } from "@intraverse/se-client-shell";
 
 import type { MessageDispatch } from "./message-dispatch.ts";
 import { messagesFor } from "./messages.ts";
+import { markGame } from "./play-marks.ts";
 import type { StageLayout } from "./stage-layout.ts";
 import type { WrapperApp } from "./wrapper-app.ts";
 
@@ -89,6 +90,7 @@ export const mountGame = (
     onCopy: copied => {
       app.gameCopied(copied);
     },
+    onSent: markGame,
     // `inset`: the whole stage and the band the bar covers, right after the
     // `hello` (RFC-005); `turbo`: the bar's turbo button (RFC-010); `reveal`:
     // no early result is shown (W-86, W-101). And the controller the game

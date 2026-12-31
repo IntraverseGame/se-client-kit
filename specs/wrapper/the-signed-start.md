@@ -239,50 +239,63 @@ W-75 pins the draw registry's trust anchor.
   as a `BigInt` and `lost` at 0, and is worded by W-31's rules, with the stake
   from the shell's own start and, for a free bet, from the credit alone, which
   the shell tells by the `grantId` it sent): **the next bet unlocks then**,
-  without waiting for any read. For a game that declared `reveal` (W-38,
-  ADR-019), the Wrapper shows none of this: the bar waits for the read, which
+  without waiting for any read. The shell gives the game the validated draw and
+  lets the bar show the result from the same answer, including with depth 1
+  (W-55). For a game that declared `reveal` (W-38, ADR-019) and not `overlap`,
+  neither happens: the game, the bar, and the next bet wait for the read, which
   the game is sent and reveals (W-101), so the bar never shows a result before
-  the game. Until the read lands: the balance is told as updating (W-34), the
-  next bet's limits are the `rounds:start` Snapshot's `bet`, the game plays the
-  draw back and the verify link appears when the read lands (W-55, W-39: both
-  need its reveal), and the shell, not the Wrapper, owns the read (W-35's poll
-  is not started for it). The shell reads the Snapshot through its session in
-  the background (the answer carries no balance and no `roundSecret`) and
-  repeats it with W-35's backoff until it holds a Snapshot of the round whose
-  `status` is `won` or `lost`; it stops on a typed error or when the session
-  ends, with no "taking longer than expected" notice. Once a next bet made
-  another round the session's, it makes no further read of the round (the engine
-  shows the next one); a read already in flight is still checked, is not taken
-  as the session's latest (the next round stays open for `round-exists`), and
-  reaches the UI only if it shows the round over. A result that comes after the
-  start was answered (a commitment that came after the start stopped waiting,
-  W-84) is told to the UI, and to a run of autoplay, at once, as a read of the
-  round, not after the shell's read. If it never lands, W-87's checks do not run
-  and the player is not told; the verify page covers it, as for an ended round
-  with no `s`. A next bet may already be in flight when a check fails (W-88). If
-  the receipt is not accepted or the result does not validate, the round waits
-  for the read as before. For a config game the shell reads `seedHash` from the
-  Snapshot, computes the transcript root `T_0` from the commitment's record hash
-  and `seedHash` (W-15), and plays on with the existing signed-action chain
-  (W-20 to W-24). While a config start has no receipt, the page says that a
-  reload abandons the round. After the deadline with no receipt the shell stops
-  resending and reads the round before the page shows anything (book and config
-  alike). No receipt proves nothing about the outcome: the engine may have
-  accepted the start and every answer been lost (RFC-011 decision 21). The
-  refused state's line "The start did not arrive in time; the round is cancelled
-  and your stake is returned." shows only for a signed receipt that refuses the
-  start as late (`late`, or `not open` after the deadline) or when that read
-  shows a config round `canceled`. A book round never shows `canceled`, so for
-  it only a signed late receipt claims the refund; a read that shows the session
-  `idle` proves nothing for it and is treated as a failed read. A read that
-  shows the round over otherwise shows its result. When the read fails, or shows
-  the round not over with no receipt, the shell marks the round `endedAtReceipt`
-  and the page shows decision 19's state instead: "Round over" and "Result not
-  shown here — open the verify link to check it.", with the round id and verify
-  link, no amount, and the balance as updating (W-34); it claims no refund. A
-  later read that shows the round `canceled` or over replaces that state. This
-  holds with overlap and without (a change for pages without overlap, which
-  showed the refund line on any deadline with no receipt).
+  the game. Until the read lands, the balance is told as updating (W-34), the
+  next bet's limits are the `rounds:start` Snapshot's `bet`, and the verify link
+  waits for the ended Snapshot (W-39). The shell, not the Wrapper, owns the read
+  (W-35's poll is not started for it). The shell reads the Snapshot through its
+  session in the background (the answer carries no balance and no `roundSecret`)
+  and repeats it with W-35's backoff until it holds a Snapshot of the round
+  whose `status` is `won` or `lost`; it stops on a typed error or when the
+  session ends, with no "taking longer than expected" notice. Once a next bet
+  made another round the session's, it makes no further read of the round (the
+  engine shows the next one); a read already in flight is still checked, is not
+  taken as the session's latest (the next round stays open for `round-exists`),
+  and reaches the UI only if it shows the round over. A result that comes after
+  the start was answered (a commitment that came after the start stopped
+  waiting, W-84) is told to the UI, and to a run of autoplay, at once, as a read
+  of the round, not after the shell's read. If the read never lands, W-87's
+  checks do not run and the player is not told; the verify page covers it, as
+  for an ended round with no `s`. A next bet may already be in flight when a
+  check fails (W-88). If the receipt is not accepted or the result does not
+  validate, the round waits for the read. For a config game, the accepted
+  receipt and a `seedHash` of exactly 32 bytes in `0x`-prefixed lowercase hex
+  open the board from the answer. The shell computes `T_0` from the commitment's
+  record hash and `seedHash` (W-15), takes the board from the `starting`
+  Snapshot, and shows it `active` at step 0, multiplier 1, at the same
+  `version`. The first pick can go on the existing signed-action chain (W-20 to
+  W-24). The shell reads the Snapshot in the background until a read is taken
+  into the round. A read with no response is told to the UI (W-43) and repeated;
+  a typed error is told once (W-42), and the reads go on at most every 10 s;
+  only a rejected read, which blocks the page, ends them. An older state can
+  carry a higher `version`, so a read is also behind the round, whatever its
+  `version`, when it is `starting` after play, not over after the round is over,
+  at a lower `step`, or at the same step while a move is being sent: it changes
+  nothing. With no usable `seedHash` in the answer, or if the receipt comes from
+  a read, the shell uses the Snapshot's `seedHash` instead. While a config start
+  has no receipt, the page says that a reload abandons the round. After the
+  deadline with no receipt the shell stops resending and reads the round before
+  the page shows anything (book and config alike). No receipt proves nothing
+  about the outcome: the engine may have accepted the start and every answer
+  been lost (RFC-011 decision 21). The refused state's line "The start did not
+  arrive in time; the round is cancelled and your stake is returned." shows only
+  for a signed receipt that refuses the start as late (`late`, or `not open`
+  after the deadline) or when that read shows a config round `canceled`. A book
+  round never shows `canceled`, so for it only a signed late receipt claims the
+  refund; a read that shows the session `idle` proves nothing for it and is
+  treated as a failed read. A read that shows the round over otherwise shows its
+  result. When the read fails, or shows the round not over with no receipt, the
+  shell marks the round `endedAtReceipt` and the page shows decision 19's state
+  instead: "Round over" and "Result not shown here — open the verify link to
+  check it.", with the round id and verify link, no amount, and the balance as
+  updating (W-34); it claims no refund. A later read that shows the round
+  `canceled` or over replaces that state. This holds with overlap and without (a
+  change for pages without overlap, which showed the refund line on any deadline
+  with no receipt).
 
   With overlapping book rounds (W-100), each round's result is its own start's
   answer, released to the UI and the game in bet order (a `reveal` game's
@@ -310,19 +323,22 @@ W-75 pins the draw registry's trust anchor.
   recomputes the round seed from the round id, `s`, and `p`, for both game
   kinds. For a config game it compares the round seed's hash (`hashRoundSeed`)
   with the Snapshot's `seedHash`; a mismatch, or a missing `seedHash` once `s`
-  is revealed, is a failure. For a book game the outcome and payout
-  recomputation stays with the verify page, since the shell holds no package
-  table. An ended round with no `s` is **not** flagged by the shell, because the
-  Snapshot publishes no reveal interval; the verify page covers it. A failure
-  puts the page in the failed-round state (W-88); a matching check shows nothing
-  beyond W-59's details. When a book round's result came from the start's answer
-  (W-86), the first read whose `status` is `won` or `lost` is also checked
-  against it: a `payout` (value or currency) or draw `index` that differs from
-  the answer is a failure (the status is not compared: the answer has none). A
-  read still at `starting` is not a mismatch; it is read again (W-86). A field
-  the read lacks is not compared (W-29: nothing is inferred from an absent
-  field), so an answer that gave `won` against a `lost` read with no `payout`
-  member is not flagged; the verify page covers it.
+  is revealed, is a failure. If the start's answer opened the board, a Snapshot
+  of that round naming a different `seedHash` also fails the round
+  (`seed-hash`), even before `s` is revealed or if the read was overtaken by a
+  move. No later Snapshot changes the root the shell used. For a book game the
+  outcome and payout recomputation stays with the verify page, since the shell
+  holds no package table. An ended round with no `s` is **not** flagged by the
+  shell, because the Snapshot publishes no reveal interval; the verify page
+  covers it. A failure puts the page in the failed-round state (W-88); a
+  matching check shows nothing beyond W-59's details. When a book round's result
+  came from the start's answer (W-86), the first read whose `status` is `won` or
+  `lost` is also checked against it: a `payout` (value or currency) or draw
+  `index` that differs from the answer is a failure (the status is not compared:
+  the answer has none). A read still at `starting` is not a mismatch; it is read
+  again (W-86). A field the read lacks is not compared (W-29: nothing is
+  inferred from an absent field), so an answer that gave `won` against a `lost`
+  read with no `payout` member is not flagged; the verify page covers it.
 
   With overlapping book rounds (W-100), a round shown from its start's answer
   may never have a Snapshot that reveals `s` on the page: its reveal check is

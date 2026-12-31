@@ -132,20 +132,25 @@ export const failureOf = (state: WrapperState): SeededFailure | undefined =>
   state.failedRound?.failure ?? state.check?.seededFailure;
 
 /**
- * Whether the shell's result from a book start's answer (W-86) newly came for
- * the round shown at the same `version`: a result that came after the start was
- * answered (a late commitment, W-84) is shown in place of that Snapshot's
- * status and payout, with no newer Snapshot to carry it. W-29 drops older
- * Snapshots, not the shell's result.
+ * Whether `snapshot`, at the shown round's `version`, is news the shell gives
+ * from the start's answer (W-86), with no newer Snapshot to carry it: a book
+ * result that came after the start was answered (a late commitment, W-84), or
+ * the `starting` round's board, `active`. W-29 drops older Snapshots, not
+ * these.
  */
-export const newlyEarly = (
+export const newlyFromAnswer = (
   state: WrapperState,
   snapshot: SnapshotInput,
   check: RoundCheck | undefined,
-): boolean =>
-  check?.early === true &&
-  state.check?.early !== true &&
-  state.snapshot !== undefined &&
-  snapshot.version === state.snapshot.version &&
-  snapshot.roundId === state.snapshot.roundId &&
-  !roundIsOver(state.snapshot);
+): boolean => {
+  const shown = state.snapshot;
+  return (
+    shown !== undefined &&
+    snapshot.version === shown.version &&
+    snapshot.roundId === shown.roundId &&
+    ((check?.early === true &&
+      state.check?.early !== true &&
+      !roundIsOver(shown)) ||
+      (shown.status === "starting" && snapshot.status === "active"))
+  );
+};

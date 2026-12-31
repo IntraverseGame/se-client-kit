@@ -84,13 +84,13 @@ game plays back. The player makes no move during the round.
   (`invalid/book-status-active`, `-resolving`, and `-canceled`).
 
   The result may come from the validated answer of the round's start instead of
-  the Snapshot (W-86); the game still plays the draw back from the Snapshot
-  (W-55), and the verify link (W-39) and the balance appear, when that read
-  lands. The payout is the Snapshot's `payout`, or the answer's, shown as its
-  `formatted`. The Wrapper MUST NOT compute or show an amount from
-  `config.draw.payoutMultiplier`, the bet, or the RTP (W-34): the multiplier is
-  the game's display only. W-35 polls a book round while it is `starting`, as
-  any round.
+  the Snapshot (W-86). The game plays the draw from that answer (W-55; a game
+  that declared `reveal` and not `overlap`, from the read, W-101); the verify
+  link (W-39) and updated balance appear when the read lands. The payout is the
+  Snapshot's `payout`, or the answer's, shown as its `formatted`. The Wrapper
+  MUST NOT compute or show an amount from `config.draw.payoutMultiplier`, the
+  bet, or the RTP (W-34): the multiplier is the game's display only. W-35 polls
+  a book round while it is `starting`, as any round.
 
   With overlapping book rounds (W-100), the four statuses are unchanged; the bar
   shows the newest round at `starting` while earlier rounds' results are
@@ -121,9 +121,15 @@ game plays back. The player makes no move during the round.
   it lands, about 0.3 s after the result, the status heading is redrawn and the
   focus it held can fall to the page's body, as on any poll's redraw.
 
-  With overlapping book rounds (W-100), a round's playback comes from its own
-  start's answer laid over its latest Snapshot, given to the game in bet order;
-  a later read of a released round is given only when it shows the round over.
+  At any depth, the draw and status from the start's accepted answer are laid
+  over the round's latest Snapshot for playback. A game's first copy of a new
+  round can be its result; it need not see `starting`. A game that declared
+  `reveal` and not `overlap` is given the result by the read instead (W-101). It
+  plays one result per `roundId`, even when a later read supplies a higher
+  `version`. A game without `overlap` is not sent that later copy (W-86). A game
+  that declared `overlap` is, and it does not restart or interrupt playback of
+  the same result. With overlap (W-100), the shell releases playback in bet
+  order.
 
 - **W-56. The RTP.** When a book Snapshot carries `config.rtp`, the Wrapper
   shows the mode's return to player in the bar, in the round line of the status

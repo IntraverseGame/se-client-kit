@@ -172,3 +172,28 @@ export const createRoundsSender = (
     },
   });
 };
+
+/**
+ * Whether the game, given `sent`, is not sent `snapshot` of that round (W-86):
+ * one that only confirms it (`confirms`: same status and step), and, without
+ * `overlap`, a copy at a `version` it was given: the same copy again, or one a
+ * game may drop at its `starting` copy's `version`, which a later read carries
+ * at a higher one.
+ */
+export const repeated = (
+  sent: ValidSnapshotV2 | undefined,
+  snapshot: ValidSnapshotV2,
+  confirms: boolean,
+  overlapping: boolean,
+): boolean => {
+  if (snapshot.roundId === undefined || sent?.roundId !== snapshot.roundId) {
+    return false;
+  }
+  const same = sent.status === snapshot.status && sent.step === snapshot.step;
+  if (same && confirms) return true;
+  return (
+    !overlapping &&
+    sent.version === snapshot.version &&
+    (same || sent.status === "starting")
+  );
+};

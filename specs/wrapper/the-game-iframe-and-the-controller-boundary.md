@@ -127,8 +127,20 @@ Part of the [Wrapper spec](../wrapper.md), section
 
   **The hold** (RFC-004; built in the shell: `game-hold.ts`'s `givenToGame`).
   The game is never sent an `active` Snapshot whose round the shell has not
-  found `ready` (W-84). The `snapshot` message is otherwise sent on every
-  accepted change, as above.
+  found `ready` (W-84, W-86). The game is not sent a held steps round's
+  `starting` copy: its first playable board can have that same `version` (W-86),
+  and games can ignore repeated versions.
+
+  **Copies that only repeat.** The bridge does not send a later copy of a round
+  with the same `status` and `step` as the last one sent when it adds nothing:
+  after a result from the start's answer, or in a round whose board was opened
+  from it, a later read at the same `status` and `step` is such a copy (W-86),
+  and a game without `overlap` could play the round twice. To a game without
+  `overlap` it also does not send a copy at the `version` of the last one sent
+  that has the same `status` and `step`, or that follows a `starting` copy at
+  its `version` (a game may drop it; a later read carries it at a higher one).
+  `sendSnapshot`'s optional `unlessRepeated` marks the first kind. A newly
+  mounted game is still sent its copy.
 
   - **Who applies it: the session, not the bridge.** The bridge's one input is
     `sendSnapshot(snapshot)` (`controller-bridge.ts`), and it knows no round,
@@ -138,16 +150,16 @@ Part of the [Wrapper spec](../wrapper.md), section
     `settle`) and `session-play.ts`'s `mountGame` (the latest at mount). The
     session applies one rule at both points before it calls `sendSnapshot`, and
     holds the round's flow there (`current()`, its `verdict()` and `phase()`),
-    so the hold needs no new bridge input, and the public `ControllerBridge`
-    type does not change.
+    so the hold needs no new bridge input.
   - **The rule.** At a hand-off, a Snapshot whose `status` is not `active` is
-    given to the bridge. An `active` Snapshot is given only when the session's
-    current round is that Snapshot's round, its verdict is `ready`, and its
-    signer is not out of sync (W-19). Otherwise it is held: it is not given to
-    the bridge at all, so the bridge neither keeps nor forwards it. This holds a
-    round being checked, a round whose verdict left `ready` (failed or out of
-    sync), and a round the shell does not hold, which has no verdict (a
-    `ROUND_ACTIVE` resume, W-42, or a round an earlier page left open, W-11).
+    given to the bridge, except a `starting` copy of a held steps round. An
+    `active` Snapshot is given only when the session's current round is that
+    Snapshot's round, its verdict is `ready`, and its signer is not out of sync
+    (W-19). Otherwise it is held: it is not given to the bridge at all, so the
+    bridge neither keeps nor forwards it. This holds a round being checked, a
+    round whose verdict left `ready` (failed or out of sync), and a round the
+    shell does not hold, which has no verdict (a `ROUND_ACTIVE` resume, W-42, or
+    a round an earlier page left open, W-11).
   - **The ordering: the verdict is evaluated before the hand-off, never after.**
     The session hands a Snapshot of its round to the bridge only after the round
     has observed it: `see` awaits the round's `observe` before `show`, and an
@@ -157,19 +169,19 @@ Part of the [Wrapper spec](../wrapper.md), section
     `ready` again), and when two reads overlap each hand-off evaluates the rule
     then and hands the round's latest accepted Snapshot when it is newer than
     the read's own (`see`'s rule); the bridge ignores a lower `version` (W-29).
-  - **The transition to `ready`.** The verdict becomes `ready` only inside an
-    observation of a Snapshot of the round (the commitment check runs from
-    `observe`; nothing else changes the verdict). Every observation that can
-    make it `ready`, a read through `see` or the start's answer through
-    `settle`, ends in `show` of the round's latest accepted Snapshot. That
-    hand-off is the release: the round's latest accepted Snapshot is given at
-    that hand-off; the bridge ignores a lower `version` (W-29). When no newer
-    Snapshot arrived (the `active` Snapshot whose observation made the verdict
-    `ready` is still the latest), that same Snapshot is the one given; it was
-    held, never given before, so the bridge does not drop it. Overlapping reads
-    may give the same latest Snapshot twice, which is harmless. The session
-    sends no separate release. The paths that end with no hand-off of the
-    round's latest cannot carry a change to `ready`:
+  - **The transition to `ready`.** The verdict becomes `ready` after the
+    commitment and receipt checks pass and, for steps, the action chain opens
+    using a `seedHash` from the answer or the Snapshot (W-86). A read through
+    `see` or a start through `settle` ends in `show` of the round's latest board
+    (for a late answer, the shell hands it on as a read). That hand-off is the
+    release: the round's latest accepted Snapshot is given at that hand-off; the
+    bridge ignores a lower `version` (W-29). When no newer Snapshot arrived (the
+    `active` Snapshot whose observation made the verdict `ready` is still the
+    latest), that same Snapshot is the one given; it was held, never given
+    before, so the bridge does not drop it. Overlapping reads may give the same
+    latest Snapshot twice, which is harmless. The session sends no separate
+    release. The paths that end with no hand-off of the round's latest cannot
+    carry a change to `ready`:
     - **`settle`'s early returns**: on an ended session, a changed session
       (W-53), or a new `lastError` (`readOfError`), it shows nothing. Nothing
       more is forwarded on an ended or changed session, and an error answer
@@ -178,10 +190,11 @@ Part of the [Wrapper spec](../wrapper.md), section
       Snapshot, so the verdict does not change;
     - **an action's own stale answer**: `settle` shows that answer, not
       `latest()`, when the action's answer was a Snapshot of the round with a
-      lower `version` (W-29). A stale Snapshot never reaches the round's
-      tracking (`seeded-round.ts` drops it before `observe`), so it cannot
-      change the verdict; such an answer comes from a move or a cash-out, sent
-      only once the verdict is already `ready`.
+      lower `version` (W-29). One that is behind the round with a higher
+      `version` is not shown: the latest is. A stale Snapshot never reaches the
+      round's tracking (`seeded-round.ts` drops it before `observe`), so it
+      cannot change the verdict; such an answer comes from a move or a cash-out,
+      sent only once the verdict is already `ready`.
   - **The transition out of `ready`** (failed or out of sync) also happens only
     inside an observation or an action's answer. Nothing is sent for it: the
     hand-off that follows gives the bridge only a Snapshot that is not `active`,
@@ -198,9 +211,9 @@ Part of the [Wrapper spec](../wrapper.md), section
     not given, and the next hand-off decides.
 
   The `version` rule (W-29) is unchanged: a held Snapshot is skipped, never sent
-  out of order. A book round has no `active` (W-54) and is unaffected. No
-  message, field, or reason changes, so `se.controller/1` is unchanged: a game
-  sees a round go from `starting` to `active` later than before.
+  out of order. No message, field, or reason changes. A steps game's first copy
+  of a round can be `active`. A book game's first copy of a round can be its
+  result (W-55), unless it declared `reveal` without `overlap`.
 
   The message set is closed: a `type` outside it is ignored. The operator page
   has its own protocol, `se.operator/1`, with `hello`, `welcome`, and `resize`

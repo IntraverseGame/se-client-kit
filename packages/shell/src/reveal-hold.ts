@@ -30,6 +30,7 @@ export type RevealHold = {
    * after the bridge's close. Turning it off ends every hold and every wait.
    */
   readonly expect: (reveals: boolean) => void;
+  readonly expected: () => boolean;
   /** The game is revealing the result of `roundId`: its hold and cap begin. */
   readonly hold: (roundId: string) => void;
   /** Ends the hold of `roundId`, or, with none, every hold. */
@@ -153,6 +154,7 @@ export const createRevealHold = (ports: RevealHoldPorts): RevealHold => {
       end([...holds.keys()]);
       fire(() => true);
     },
+    expected: (): boolean => reveals,
     hold,
     release: (roundId?: string): void => {
       end(roundId === undefined ? [...holds.keys()] : [roundId]);

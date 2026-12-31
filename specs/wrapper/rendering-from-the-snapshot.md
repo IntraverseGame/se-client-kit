@@ -13,11 +13,12 @@ Part of the [Wrapper spec](../wrapper.md), section
   Snapshot read lands. The answer's `draw` and `payout` are not signed (only the
   receipt is): until the read lands, the player sees an unsigned result that the
   engine's TLS answer delivered and the next bet can start; W-87's agreement
-  check is what flags a contradiction. `context.mode` is read here too (W-102):
-  `"demo"` is a session of play money, and the field is absent for a real one.
-  It is read from the validated Snapshot only, for the bar's badge, the
-  `INSUFFICIENT_FUNDS` line, the operator links, and the signer the round is
-  checked against; it is not forwarded to the game.
+  check is what flags a contradiction. For steps, the accepted start's answer
+  may open the board at step 0 on the `starting` Snapshot's `version` (W-86).
+  `context.mode` is read here too (W-102): `"demo"` is a session of play money,
+  and the field is absent for a real one. It is read from the validated Snapshot
+  only, for the bar's badge, the `INSUFFICIENT_FUNDS` line, the operator links,
+  and the signer the round is checked against; it is not forwarded to the game.
 - **W-29.** The Snapshot is the only source of round state, but for that
   exception. The Wrapper MUST NOT infer hidden state from an absent field, and
   MUST ignore a Snapshot whose `version` is lower than the last one it accepted
@@ -38,9 +39,13 @@ Part of the [Wrapper spec](../wrapper.md), section
   object of `se.snapshot/2` is closed (the allow-list), so a new field or status
   reaches the Wrapper only with a kit that has synced the new schema. The
   Wrapper also ignores a Snapshot whose `version` equals the last accepted one
-  (it carries nothing new), but for the shell's result of the shown round from a
-  book start's answer (W-86) that came after the start was answered (a late
-  commitment, W-84): no newer Snapshot carries it, so the Wrapper shows it at
+  (it carries nothing new), but for two things the shell gives from the start's
+  answer (W-86), which no newer Snapshot carries: a book result that came after
+  the start was answered (a late commitment, W-84), and a steps round's board,
+  `active` in place of `starting`. The shell also keeps a Snapshot that is
+  behind its round whatever its `version` (an older state can carry a higher
+  `version`): not over after it is over, `starting` after play, a lower `step`,
+  or the same `step` while a move is being sent. The Wrapper shows the result at
   that `version`. `version` is the per-session counter the Play API document and
   the Snapshot schema describe. A response can still arrive after a newer one
   when two requests overlap; the Wrapper drops it as above: it is neither an

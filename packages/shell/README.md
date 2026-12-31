@@ -234,12 +234,13 @@ else showGenericError(); // rejected: not rendered
     the bridge then sends and accepts nothing more. The optional
     `onCopy(copied)` is called with each Snapshot given that is not stale:
     `false` when its `playback` copy failed closed and it is not forwarded,
-    `true` when its copy was built. The bridge never holds a key, a token, or a
-    signed action. `CONTROLLER_SCHEMA`, `ROUND_STATUSES`, and the message types
-    (`HelloMessage`, `ActionMessage`, `SnapshotMessage`, `RejectMessage`,
-    `GameSnapshot`, `GamePlaybackSnapshot`, `GameBookDraw`, `GameBookEvent`,
-    `GameEventData`, `GameJsonValue`, `GameStep`, `Pick`, `RejectReason`, and
-    the unions) describe the protocol.
+    `true` when its copy was built. The optional `onSent(snapshot)` is called
+    with the Snapshot of each `snapshot` message posted. The bridge never holds
+    a key, a token, or a signed action. `CONTROLLER_SCHEMA`, `ROUND_STATUSES`,
+    and the message types (`HelloMessage`, `ActionMessage`, `SnapshotMessage`,
+    `RejectMessage`, `GameSnapshot`, `GamePlaybackSnapshot`, `GameBookDraw`,
+    `GameBookEvent`, `GameEventData`, `GameJsonValue`, `GameStep`, `Pick`,
+    `RejectReason`, and the unions) describe the protocol.
   - `createOperatorChannel({ parent })` gates the session on the `se.operator/1`
     handshake with the page that embeds the Wrapper. Route the `message` events
     whose `source` is the parent to `receive`; until `check` it records the
@@ -330,7 +331,7 @@ else showGenericError(); // rejected: not rendered
       `unconfirmed` (a lost resend, settled only by a read) and `pending` (the
       move or cash-out signed and not yet seen applied, with no signature, key,
       or bytes in it).
-    - `mountGame({ frame, listen, onIncompatible, onCopy?, onCapabilities?, insetBottom?, playSettings?, soundEnabled?, onSoundRequest?, onReveal? })`
+    - `mountGame({ frame, listen, onIncompatible, onCopy?, onSent?, onCapabilities?, insetBottom?, playSettings?, soundEnabled?, onSoundRequest?, onReveal? })`
       mounts the bridge with the session's own game origin, allow-list,
       environment, and pick use case. It answers
       `{ ok: true, gameOrigin, gamePath, layout, settings, sound, answerSound }`

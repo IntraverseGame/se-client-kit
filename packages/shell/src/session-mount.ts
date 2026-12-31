@@ -63,6 +63,8 @@ export type GameMounting = {
    * (reveal-hold.ts); returns the cancel.
    */
   readonly afterReveal: (go: () => void, roundId: string) => () => void;
+  /** Whether the mounted game declared `reveal`. */
+  readonly reveals: () => boolean;
 };
 
 export const createGameMounting = (host: GameMountingHost): GameMounting => {
@@ -160,5 +162,6 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
     bridge: () => bridge,
     close,
     afterReveal: reveal.afterRelease,
+    reveals: reveal.expected,
   });
 };

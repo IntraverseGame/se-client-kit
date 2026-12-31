@@ -5,12 +5,13 @@
 // bet and only its hash is sent, the commitment passes W-84 before anything is
 // signed, one start goes out with no `Authorization` and no cookie and is
 // answered with the vendored receipt, the signer opens on the commitment's
-// record hash and the Snapshot's `seedHash`, the move ends the round, the
+// record hash and the answer's `seedHash`, the move ends the round, the
 // revealed `s` passes the reveal check, the tab holds exactly the evidence keys,
 // and the verify link carries the evidence in its fragment, which no request
 // carries (W-98).
 
 import { auditAccessibility } from "./harness/accessibility.ts";
+import { recordMarks } from "./harness/play-marks.ts";
 import { expect, test } from "./harness/player-seed-play.ts";
 import {
   collectUrls,
@@ -21,6 +22,7 @@ import {
 } from "./harness/player-seed-ui.ts";
 import { callTails } from "./harness/round-play.ts";
 import {
+  launch,
   openReceipt,
   servedFor,
   statusHeading,
@@ -30,6 +32,31 @@ import {
 const FRAGMENT_PREFIX = "se.evidence.v1.";
 
 test.describe("T-67: a config round under player-seed", () => {
+  test("opens the board and takes the first pick while the read is held", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    await launch(page, fakePlayApi);
+    await expect(statusHeading(page)).toHaveText(TEXT.idle);
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 100);
+    const readsBefore = servedFor(fakePlayApi, "getSnapshot").length;
+    fakePlayApi.answer("getSnapshot", { kind: "hang" });
+    const marks = await recordMarks(page);
+    await page.getByRole("button", { name: TEXT.placeBet }).click();
+    await expect(statusHeading(page)).toHaveText(TEXT.active);
+    expect(await marks()).toEqual([
+      "se.play.press",
+      "se.play.game",
+      "se.play.bar",
+    ]);
+    await callTails(page);
+    await expect
+      .poll(() => servedFor(fakePlayApi, "continueRound").length)
+      .toBe(1);
+    expect(servedFor(fakePlayApi, "getSnapshot")).toHaveLength(readsBefore + 1);
+  });
+
   test("is bet, checked, started, played, revealed, and kept as evidence", async ({
     page,
     context,

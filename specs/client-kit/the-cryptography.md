@@ -404,7 +404,7 @@ dependency:
   whose key can differ from the next one's. The leaf and the Merkle path are the
   verify page's.
 - **The config transcript root** `T_0` from the commitment's record hash and the
-  Snapshot's `seedHash` (W-86, W-15).
+  `seedHash` from the accepted start's answer or the Snapshot (W-86, W-15).
 - **The evidence encoding** for the verify link's fragment (V-36), one pure
   encode and decode pair used by the shell and the verify page, with its field
   rules and size bound; the verify page's fuzzing (VT-24) runs against it.

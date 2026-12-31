@@ -3,10 +3,7 @@
 // answer would be, the config round's transcript opens on `T_0`, and the
 // revealed `s` is checked once.
 
-import {
-  type Bytes32,
-  configTranscriptRoot,
-} from "@intraverse/se-client-signing";
+import type { Bytes32 } from "@intraverse/se-client-signing";
 import {
   seedHashOf,
   type ValidSnapshotV2,
@@ -14,7 +11,6 @@ import {
 
 import { roundIdBytes32 } from "./bytes32-text.ts";
 import { ShellError } from "./errors.ts";
-import type { SettledInitial } from "./round-types.ts";
 import { checkCommitment } from "./seeded-checks.ts";
 import {
   checkAgreement,
@@ -23,13 +19,14 @@ import {
   type SeededCore,
   stored,
 } from "./seeded-core.ts";
+import { openTranscript } from "./seeded-open.ts";
 import {
   type CheckedReceipt,
   checkReceipt,
   checkReveal,
   receiptOutcome,
 } from "./seeded-receipt.ts";
-import { isStale } from "./snapshot-reading.ts";
+import { isRoundOver, isStale } from "./snapshot-reading.ts";
 import { expectedStake } from "./start-inputs.ts";
 
 export const createCore = (
@@ -96,43 +93,6 @@ export const expectedReceipt = (
         round: c.round,
         startHash: c.startHash,
       };
-
-// A config game: once the start is accepted and the Snapshot shows `seedHash`,
-// `T_0` comes from the commitment's record hash, and the signed-action chain
-// of W-20 to W-24 goes on (W-86).
-export const openTranscript = (c: SeededCore): void => {
-  if (
-    c.kind !== "config" ||
-    c.signer !== undefined ||
-    c.commitment === undefined ||
-    c.receipt?.message.result !== 1 ||
-    failed(c) ||
-    c.options.session.state() !== "signing"
-  ) {
-    return;
-  }
-  const seedHash = seedHashOf(c.latest);
-  if (seedHash === undefined) return;
-  // The one place a player-seed round's `T_0` is made: the commitment passed
-  // and the engine's receipt accepted this start.
-  const initial = configTranscriptRoot(
-    c.commitment.message.recordHash,
-    seedHash as Bytes32,
-  ) as SettledInitial;
-  try {
-    c.signer = c.options.session.openRound({
-      roundId: c.roundId,
-      round: c.round,
-      initial,
-      domain: c.commitment.domain,
-    });
-    c.transcriptRoot = initial;
-  } catch (error) {
-    if (!(error instanceof ShellError)) throw error;
-    return;
-  }
-  c.signer.observe(c.latest);
-};
 
 /** A verified receipt: stored, and decided by its result (W-86). */
 export const takeReceipt = (c: SeededCore, checked: CheckedReceipt): void => {
@@ -249,12 +209,60 @@ const checkRevealed = (c: SeededCore, snapshot: ValidSnapshotV2): void => {
   c.revealChecked = true;
 };
 
+// W-87: a Snapshot that names another `seedHash` than the one `T_0` was made
+// from is wrong, whatever its status.
+const checkSeedHash = (c: SeededCore, snapshot: ValidSnapshotV2): void => {
+  const seedHash = seedHashOf(snapshot);
+  if (
+    c.seedHash !== undefined &&
+    seedHash !== undefined &&
+    seedHash !== c.seedHash
+  ) {
+    fail(c, { check: "reveal", reason: "seed-hash" });
+  }
+};
+
+// Whether `snapshot` is older than the round held. A lower `version` is (W-29).
+// So is, whatever its `version`, one that goes back in the round: not over
+// after it is over, `starting` after play, or a lower `step`; and, while a move
+// is being sent, the board it was signed on (an older state can carry a higher `version`).
+const behind = (
+  c: SeededCore,
+  snapshot: ValidSnapshotV2,
+  sending: boolean,
+): boolean => {
+  const { latest } = c;
+  if (isStale(snapshot, latest)) return true;
+  if (isRoundOver(snapshot)) return false;
+  if (isRoundOver(latest)) return true;
+  if (snapshot.status === "starting") return latest.status !== "starting";
+  const step = snapshot.step ?? 0;
+  const held = latest.step ?? 0;
+  return (
+    step < held ||
+    (step === held &&
+      sending &&
+      snapshot.status === "active" &&
+      // A refused move (`stale`, W-19) is settled by this very read.
+      c.signer?.phase() !== "stale")
+  );
+};
+
 /**
- * Takes a Snapshot of the round in: every check it can decide. `false` for a
- * read older than the one held, which is kept apart and decides nothing.
+ * Takes a Snapshot of the round in: every check it can decide. `false` for one
+ * older than the round held (`behind`), which is kept apart and decides
+ * nothing. `sending`: a move or cash-out is on its way.
  */
-export const readIn = (c: SeededCore, snapshot: ValidSnapshotV2): boolean => {
-  if (isStale(snapshot, c.latest)) return false;
+export const readIn = (
+  c: SeededCore,
+  snapshot: ValidSnapshotV2,
+  sending = false,
+): boolean => {
+  if (behind(c, snapshot, sending)) {
+    checkSeedHash(c, snapshot);
+    return false;
+  }
+  if (c.board !== undefined) c.board = "read";
   c.latest = snapshot;
   takeCommitment(c, snapshot);
   checkTerms(c, snapshot);
@@ -262,6 +270,8 @@ export const readIn = (c: SeededCore, snapshot: ValidSnapshotV2): boolean => {
   openTranscript(c);
   c.signer?.observe(snapshot);
   checkRevealed(c, snapshot);
+  // After the reveal check, which keeps `s` for the verify link first.
+  checkSeedHash(c, snapshot);
   checkAgreement(c, snapshot);
   return true;
 };

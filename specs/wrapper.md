@@ -214,8 +214,8 @@ the storage rule, what may outlive a page, and serializing the key's use. See
   signed-action specification defines it and the vendored signing vectors
   reproduce; it binds no other input, and a contract version that adds one
   changes `T_0` and its vector. The shell takes `created` from the commitment's
-  record hash and `seedHash` from the Snapshot (`proofs.fairnessProof`) and
-  recomputes it (W-86).
+  record hash and `seedHash` from the accepted start's answer or the Snapshot
+  (`proofs.fairnessProof`) and recomputes it (W-86).
 - **W-19.** A 400 `INVALID_ARGUMENT` or a 409 `STALE_ACTION` to a signed move or
   cash-out is a final answer (both codes resynchronize alike). The shell MUST
   NOT resend those signed bytes (the W-16 resend is only for a lost response or
@@ -770,6 +770,14 @@ The Wrapper sends **no telemetry to the backend**: no analytics, no error
 reporting, no third-party script. Support works from the problem's `requestId`
 shown in the error states (W-41). Console output is `warn` and above, redacted
 (W-4), and holds no document.
+
+For a scripted browser measuring an isolated manual play, the Wrapper's local
+User Timing entries are `se.play.press` at an admitted press, `se.play.game`
+when it posts the new book result or open steps board to the game, and
+`se.play.bar` when the one-round bar shows it. The bar mark is when the bar has
+it, which a `reveal` game's hold may still cover. Each mark replaces the last
+one of its name. These marks have no detail, identifiers, or amounts; nothing is
+sent or saved. Compare the entries' `startTime` values.
 
 The session (open, token refresh, round use cases, autoplay W-61, the grants
 read W-74) and the wallet delegation (W-73) log nothing and emit no event

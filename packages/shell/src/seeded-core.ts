@@ -39,6 +39,10 @@ export type SeededCore = {
   transcriptRoot?: Parameters<
     SeededRoundOptions["session"]["openRound"]
   >[0]["initial"];
+  /** The `seedHash` `T_0` was made from: every Snapshot must repeat it. */
+  seedHash?: Bytes32;
+  /** The board was opened from the start's answer (W-86); read since or not. */
+  board?: "unread" | "read";
   /** The newest version of the round's Snapshots read so far (W-16). */
   newest: number;
   /**

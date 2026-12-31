@@ -48,7 +48,12 @@ const mounted = async (options: SeededOptions = {}): Promise<Mounted> => {
 const start = async (ctx: Mounted): Promise<void> => {
   const { opened, session, engine } = ctx;
   opened.play.answer("startRound", engine.start);
-  opened.play.answer("submitPlayerStart", engine.receive());
+  opened.play.answer(
+    "submitPlayerStart",
+    engine.receive(1, {
+      extra: { seedHash: null },
+    }),
+  );
   opened.play.answer("getSnapshot", engine.read("accepted"));
   await runClock(opened.clock, session.start(BET));
 };
@@ -63,15 +68,12 @@ describe("W-38's hold, applied by the session (T-26)", () => {
     expect(activeCopies(ctx.game)).toEqual([{ status: "active", version: 2 }]);
   });
 
-  it("gives every Snapshot that is not active as before", async () => {
+  it("keeps the game's idle view until the new steps round has an open board", async () => {
     const ctx = await mounted();
     ctx.opened.play.answer("getSnapshot", ctx.engine.idle);
     await ctx.session.read();
     await start(ctx);
-    expect(copies(ctx.game).map(copy => copy.status)).toEqual([
-      "idle",
-      "starting",
-    ]);
+    expect(copies(ctx.game).map(copy => copy.status)).toEqual(["idle"]);
   });
 });
 
@@ -80,7 +82,12 @@ describe("the ordering: the verdict is evaluated after the round observed the Sn
     const ctx = await mounted();
     const { opened, session, engine } = ctx;
     opened.play.answer("startRound", engine.start);
-    opened.play.answer("submitPlayerStart", engine.receive());
+    opened.play.answer(
+      "submitPlayerStart",
+      engine.receive(1, {
+        extra: { seedHash: null },
+      }),
+    );
     opened.play.answer("getSnapshot", engine.read("active"));
     await runClock(opened.clock, session.start(BET));
     expect(session.round()?.verdict).toBe("ready");

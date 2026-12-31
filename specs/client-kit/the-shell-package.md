@@ -482,25 +482,26 @@ below). The Wrapper requirements each rule serves are in brackets.
   `gameOrigins` and `environment`, the Wrapper's own origin, the game frame's
   window (only its `postMessage`), a `listen` function that subscribes to the
   page's `message` events and returns the unsubscribe, the pick use case, and
-  `onIncompatible`, and optionally `onCopy`, `onCapabilities` (called once,
-  right after the first valid compatible `hello`, with its capabilities, an
-  empty list when it declared none, and its other asks as one object,
-  `HelloAsks`: the `controller` it named (ADR-022) and its `multiBet` (ADR-023),
-  each if it gave one), `insetBottom` (the first `layout` value; RFC-005),
-  `playSettings` (the first `settings` value, turbo off without it; RFC-010),
-  `soundEnabled` (the first `sound` value, false without it, or when it throws
-  or returns no boolean; ADR-020), `onSoundRequest` (called with `on` when a
-  game that declared `sound` sends the `sound` message to ask for a change; the
-  bridge knows no round, the shell answers with `answerSound`; a request from a
-  game without the capability, or malformed, is ignored; ADR-020), `depth` (the
-  depth `rounds` carries, 1 without it; W-100), and `presented` (whether the
-  session already has its first validated Snapshot, for the `rounds` due at the
-  `hello`; W-100), and `onRounds` (called once `rounds` went, or a depth the
-  schema refuses sent nothing: the session gives the game then the copies the
-  fixed depth made due, so none goes before `rounds`; W-100), and `onRevealing`
-  and `onRevealed` (the `reveal` capability, W-38, ADR-019: a reveal of a
-  round's result begins when the bridge sends a `reveal` game a `won`, `lost`,
-  or `canceled` Snapshot with a `roundId`, once per round and never for the
+  `onIncompatible`, and optionally `onCopy`, `onSent` (called with the Snapshot
+  of each `snapshot` message posted), `onCapabilities` (called once, right after
+  the first valid compatible `hello`, with its capabilities, an empty list when
+  it declared none, and its other asks as one object, `HelloAsks`: the
+  `controller` it named (ADR-022) and its `multiBet` (ADR-023), each if it gave
+  one), `insetBottom` (the first `layout` value; RFC-005), `playSettings` (the
+  first `settings` value, turbo off without it; RFC-010), `soundEnabled` (the
+  first `sound` value, false without it, or when it throws or returns no
+  boolean; ADR-020), `onSoundRequest` (called with `on` when a game that
+  declared `sound` sends the `sound` message to ask for a change; the bridge
+  knows no round, the shell answers with `answerSound`; a request from a game
+  without the capability, or malformed, is ignored; ADR-020), `depth` (the depth
+  `rounds` carries, 1 without it; W-100), and `presented` (whether the session
+  already has its first validated Snapshot, for the `rounds` due at the `hello`;
+  W-100), and `onRounds` (called once `rounds` went, or a depth the schema
+  refuses sent nothing: the session gives the game then the copies the fixed
+  depth made due, so none goes before `rounds`; W-100), and `onRevealing` and
+  `onRevealed` (the `reveal` capability, W-38, ADR-019: a reveal of a round's
+  result begins when the bridge sends a `reveal` game a `won`, `lost`, or
+  `canceled` Snapshot with a `roundId`, once per round and never for the
   Snapshot that answers the `hello`; several may run at once; each ends on the
   game's `revealed` naming its round or naming none, `close()`, the game found
   not compatible, or, for a game that did not declare `overlap`, a Snapshot of
@@ -515,37 +516,38 @@ below). The Wrapper requirements each rule serves are in brackets.
   allow-list (`origin-not-allowed`). The session gives the bridge the
   `environment` of the configuration it was opened with, beside the allow-list
   and its own origin; the UI's mount cannot. Otherwise it returns
-  `{ ok: true, bridge }`: `sendSnapshot` takes a validated Snapshot (ignored
-  when its `version` is below the latest given; its type is unchanged by W-38's
-  hold (RFC-004), which is the session's: one rule, `game-hold.ts`'s
-  `givenToGame`, gives `sendSnapshot` an `active` Snapshot only when its round
-  is the session's current round with the verdict `ready` and not out of sync,
-  evaluated after the round observed it, in `session-reads.ts`'s `show` and
-  `session-play.ts`'s `mountGame` (its `atMount`); every other Snapshot is given
-  as before), `state()` is `awaiting-hello`, `ready`, `incompatible`, or
-  `closed`, `layout(insetBottom)` sends `layout` to a game whose accepted
-  `hello` declared `inset` (`controller-layout.ts`: only once acknowledged, only
-  on a change, rounded up, a value not finite or below 0 ignored; never before
-  the `hello`, to an incompatible game, or once closed; the acknowledgement is
-  sent right after the `hello` is accepted, after the `snapshot` due then),
-  `settings(playSettings)` sends `settings` to a game whose accepted `hello`
-  declared `turbo` (`controller-settings.ts`: exactly `turbo`, only once
-  acknowledged, only on a change, a `turbo` that is not a boolean ignored; the
-  same never-cases as `layout`; the acknowledgement is sent right after the
-  `hello` is accepted, after the `snapshot` and the `layout` due then),
-  `sound(on)` sends `sound` (exactly `schema`, `type`, and `on`) to a game whose
-  accepted `hello` declared `sound` (`controller-settings.ts`: only once
-  acknowledged, only on a change, an `on` that is not a boolean ignored; the
-  same never-cases as `layout`; the acknowledgement is sent right after the
-  `hello` is accepted, after the `snapshot`, `layout`, and `settings` due then
-  and before `rounds`), and `answerSound(on)` sends it always, even with the
-  value last sent, as the answer to a request (ADR-020); the types
-  `PlaySettings`, `SettingsMessage`, and `SoundMessage`, in `play-settings.ts`
-  and `controller-protocol.ts` (whose vocabulary, the schema name, the
-  presentations, the statuses, and the closed capability list, is in
-  `controller-vocabulary.ts`, re-exported there), and the runtime value
-  `DEFAULT_PLAY_SETTINGS`, the frozen `{ turbo: false }` sent when no
-  `playSettings` is given, in `play-settings.ts` and on the main entry only),
+  `{ ok: true, bridge }`: `sendSnapshot` takes a validated Snapshot and,
+  optionally, `unlessRepeated` (not sent when it has the round, status, and step
+  of the last one sent, W-86) (ignored when its `version` is below the latest
+  given; its type is unchanged by W-38's hold (RFC-004), which is the session's:
+  one rule, `game-hold.ts`'s `givenToGame`, gives `sendSnapshot` an `active`
+  Snapshot only when its round is the session's current round with the verdict
+  `ready` and not out of sync, evaluated after the round observed it, in
+  `session-reads.ts`'s `show` and `session-play.ts`'s `mountGame` (its
+  `atMount`); every other Snapshot is given as before), `state()` is
+  `awaiting-hello`, `ready`, `incompatible`, or `closed`, `layout(insetBottom)`
+  sends `layout` to a game whose accepted `hello` declared `inset`
+  (`controller-layout.ts`: only once acknowledged, only on a change, rounded up,
+  a value not finite or below 0 ignored; never before the `hello`, to an
+  incompatible game, or once closed; the acknowledgement is sent right after the
+  `hello` is accepted, after the `snapshot` due then), `settings(playSettings)`
+  sends `settings` to a game whose accepted `hello` declared `turbo`
+  (`controller-settings.ts`: exactly `turbo`, only once acknowledged, only on a
+  change, a `turbo` that is not a boolean ignored; the same never-cases as
+  `layout`; the acknowledgement is sent right after the `hello` is accepted,
+  after the `snapshot` and the `layout` due then), `sound(on)` sends `sound`
+  (exactly `schema`, `type`, and `on`) to a game whose accepted `hello` declared
+  `sound` (`controller-settings.ts`: only once acknowledged, only on a change,
+  an `on` that is not a boolean ignored; the same never-cases as `layout`; the
+  acknowledgement is sent right after the `hello` is accepted, after the
+  `snapshot`, `layout`, and `settings` due then and before `rounds`), and
+  `answerSound(on)` sends it always, even with the value last sent, as the
+  answer to a request (ADR-020); the types `PlaySettings`, `SettingsMessage`,
+  and `SoundMessage`, in `play-settings.ts` and `controller-protocol.ts` (whose
+  vocabulary, the schema name, the presentations, the statuses, and the closed
+  capability list, is in `controller-vocabulary.ts`, re-exported there), and the
+  runtime value `DEFAULT_PLAY_SETTINGS`, the frozen `{ turbo: false }` sent when
+  no `playSettings` is given, in `play-settings.ts` and on the main entry only),
   `presented()` (W-100, additive) is the session saying it validated its first
   Snapshot, given to the game or not: `rounds` goes once to a game whose
   accepted `hello` declared `overlap`, as soon as both came (at the `hello`,
@@ -594,8 +596,12 @@ below). The Wrapper requirements each rule serves are in brackets.
 - **A stale read of the round (W-29).** A Snapshot of the round the shell holds
   whose `version` is lower than the round's latest is ignored (`isStale`,
   `snapshot-reading.ts`) before the round's tracking, its verification, and its
-  transcript state see it, in `seeded-round.ts`. An equal `version` is read.
-  W-16's resend keeps its own rule. An action whose own answer was a stale read
+  transcript state see it, in `seeded-round.ts`. An equal `version` is read. An
+  older state can carry a higher `version`: a Snapshot is also behind the round
+  when it is not over after the round is over, `starting` after play, at a lower
+  `step`, or an `active` one at the same step while a move is being sent
+  (`seeded-take.ts`), and the latest is shown in its place. W-16's resend keeps
+  its own rule. An action whose own answer was a stale read
   (`SessionRound.staleRead`, which names only the last Snapshot observed,
   compared with the one before the action) answers the UI with it, so the
   Wrapper drops it and reads again (W-35). So a stale read never moves

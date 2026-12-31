@@ -44,40 +44,58 @@ export type FollowHost = {
 const settled = (flow: SessionRound): boolean =>
   flow.verdict().state === "failed" || isRoundOver(flow.latest());
 
+// The pace of a board's reads once a typed error stands.
+const TYPED_ERROR_WAIT_MS = 10_000;
+
 const waitOf = (repeat: number): number =>
   FOLLOW_WAITS_MS[Math.min(repeat, FOLLOW_WAITS_MS.length) - 1] ?? 0;
 
 /**
- * Whether `flow` is a book round whose result came from its start's answer and
- * that no read showed over yet: the session follows it (W-86).
+ * Whether the session follows `flow` (W-86): a book round whose result came
+ * from its start's answer and that no read showed over yet, or a config round
+ * whose board was opened from the answer and that no read reached yet.
  */
 export const needsFollow = (flow: SessionRound): boolean =>
-  flow.result() !== undefined && !settled(flow);
+  (flow.result() !== undefined || flow.unread()) && !settled(flow);
 
 /**
- * Reads the Snapshot until it shows `flow` over (W-86). The first read goes at
- * once; each repeat waits W-35's backoff. Resolves when it stops; never rejects
- * for a failed read.
+ * Reads the Snapshot until `flow` no longer needs it (`needsFollow`): a book
+ * round shown over, a config round read past `starting` (W-86). The first read
+ * goes at once; each repeat waits W-35's backoff. Resolves when it stops; never
+ * rejects for a failed read.
  */
 export const followResult = async (
   host: FollowHost,
   flow: SessionRound,
 ): Promise<void> => {
+  // A typed error was told to the UI: it is told once.
+  let told = false;
   for (let repeat = 0; ; repeat += 1) {
     if (repeat > 0) {
       // oxlint-disable-next-line no-await-in-loop -- the reads are in turn
-      await host.sleep(waitOf(repeat));
+      await host.sleep(told ? TYPED_ERROR_WAIT_MS : waitOf(repeat));
     }
     // A next bet made another round the session's: no further read is made
     // for this one (the engine shows the next round), so reads never pile up.
     // A read already in flight is still taken in, below.
-    if (host.closed() || settled(flow) || host.current() !== flow) return;
+    if (host.closed() || !needsFollow(flow) || host.current() !== flow) return;
     // oxlint-disable-next-line no-await-in-loop -- the reads are in turn
     const outcome = await host.read();
     if (host.closed()) return;
-    if (outcome.kind === "network") continue;
-    // A typed error, a rejected read, or a refusal stops it (W-35).
-    if (outcome.kind !== "snapshot") return;
+    if (outcome.kind !== "snapshot") {
+      // A board no read has reached: the UI is told and the reads go on, so the
+      // balance and the round catch up (W-42); after a typed error, told once,
+      // at a slow pace. A rejected read blocks the page.
+      if (flow.unread()) {
+        if (outcome.kind !== "problem" || !told) host.answer(outcome);
+        told ||= outcome.kind === "problem";
+        if (outcome.kind !== "rejected") continue;
+      }
+      // A book round's result is shown already: no response is read again, a
+      // typed error, a rejected read, or a refusal stops it (W-35).
+      if (outcome.kind === "network") continue;
+      return;
+    }
     const { snapshot } = outcome;
     const ofRound =
       snapshot.status !== "idle" && snapshot.roundId === flow.roundId;
@@ -103,6 +121,8 @@ export type FollowerHost = Omit<FollowHost, "read" | "sleep"> & {
   readonly clock: {
     readonly setTimeout: (callback: () => void, ms: number) => unknown;
   };
+  /** Gives the game and the UI the round's latest Snapshot, unread. */
+  readonly tell: (flow: SessionRound) => void;
 };
 
 export type Follower = {
@@ -124,9 +144,7 @@ export const createFollower = (host: FollowerHost): Follower => {
       followed.add(flow);
       // No answer of the start carries this result: it is told now.
       if (answered.has(flow) && host.current() === flow && !host.closed()) {
-        host.answer(
-          Object.freeze({ kind: "snapshot", snapshot: flow.latest() }),
-        );
+        host.tell(flow);
       }
       void followResult(
         {
