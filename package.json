@@ -360,7 +360,7 @@
     "jsdom": "31.3.0",
     "json-schema-to-typescript": "16.0.0",
     "openapi-typescript": "6.7.6",
-    "oxfmt": "0.82.0",
+    "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "stylelint": "18.3.0",
     "tsdown": "0.23.10",
